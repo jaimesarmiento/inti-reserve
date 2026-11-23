@@ -19,11 +19,11 @@ export function HomePage() {
 
       <main className="flex flex-1 flex-col justify-center gap-10 py-12">
         <div className="space-y-4">
-          <p className="text-sm font-medium text-brand-700">Prototipo · Noviembre 2026</p>
+          <p className="text-sm font-medium text-brand-strong">Prototipo · Noviembre 2026</p>
           <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
             Tu agenda llena y tus clientes de vuelta.
           </h1>
-          <p className="max-w-xl text-lg text-stone-600">
+          <p className="max-w-xl text-lg text-muted">
             Inti Reserve ayuda a barberías y salones de belleza a recibir reservas en línea, reducir ausencias y
             recuperar a los clientes que ya deberían volver.
           </p>
@@ -41,15 +41,15 @@ export function HomePage() {
         <div className="grid gap-3 sm:grid-cols-3">
           {features.map(({ icon: Icon, title, text }) => (
             <Card key={title} className="p-4">
-              <Icon className="mb-3 size-5 text-brand-600" />
+              <Icon className="mb-3 size-5 text-brand-strong" />
               <h2 className="font-semibold">{title}</h2>
-              <p className="mt-1 text-sm text-stone-600">{text}</p>
+              <p className="mt-1 text-sm text-muted">{text}</p>
             </Card>
           ))}
         </div>
       </main>
 
-      <footer className="text-xs text-stone-500">
+      <footer className="text-xs text-muted">
         Datos de demostración guardados solo en este navegador.
       </footer>
     </div>

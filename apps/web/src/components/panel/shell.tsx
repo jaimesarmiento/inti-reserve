@@ -1,0 +1,208 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, Outlet } from "@tanstack/react-router";
+import {
+  CalendarDays,
+  ExternalLink,
+  LayoutGrid,
+  Moon,
+  Palette,
+  Repeat,
+  RotateCcw,
+  Scissors,
+  Settings,
+  Sun,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+import { Logo } from "@/components/logo";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import { setPalette, setThemeMode, useTheme } from "@/lib/theme";
+import { cn } from "@/lib/utils";
+import { PanelProvider, usePanelData } from "./panel-context";
+
+type NavTo = "/panel" | "/panel/agenda" | "/panel/clientes" | "/panel/por-volver";
+
+const NAV: { to: NavTo; label: string; icon: LucideIcon; exact?: boolean; badge?: "rebook" }[] = [
+  { to: "/panel", label: "Inicio", icon: LayoutGrid, exact: true },
+  { to: "/panel/agenda", label: "Agenda", icon: CalendarDays },
+  { to: "/panel/clientes", label: "Clientes", icon: Users },
+  { to: "/panel/por-volver", label: "Por volver", icon: Repeat, badge: "rebook" },
+];
+
+const SOON: { label: string; icon: LucideIcon }[] = [
+  { label: "Servicios", icon: Scissors },
+  { label: "Equipo y horarios", icon: UsersRound },
+  { label: "Ajustes", icon: Settings },
+];
+
+export function PanelLayout() {
+  return (
+    <PanelProvider>
+      <div className="page-glow min-h-dvh lg:flex">
+        <Sidebar />
+        <div className="min-w-0 flex-1">
+          <TopBar />
+          <main className="mx-auto w-full max-w-[90rem] px-4 pt-2 pb-28 sm:px-6 lg:px-10 lg:pb-12">
+            <Outlet />
+          </main>
+        </div>
+        <BottomNav />
+      </div>
+    </PanelProvider>
+  );
+}
+
+function useRebookCount() {
+  return useQuery({ queryKey: ["rebook"], queryFn: () => api.getRebookSuggestions(7) }).data?.length ?? 0;
+}
+
+function Sidebar() {
+  const { data } = usePanelData();
+  const qc = useQueryClient();
+  const rebook = useRebookCount();
+
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line bg-surface/70 p-5 backdrop-blur lg:flex">
+      <Link to="/" className="flex items-center rounded-2xl border border-line bg-surface px-4 py-3">
+        <Logo />
+      </Link>
+
+      <div className="rounded-2xl bg-soft px-4 py-3">
+        <p className="text-xs text-muted">Negocio</p>
+        <p className="truncate font-semibold">{data?.business.name ?? "…"}</p>
+      </div>
+
+      <nav className="space-y-1">
+        <p className="px-3 pb-2 text-xs font-medium tracking-wider text-subtle uppercase">Día a día</p>
+        {NAV.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            activeOptions={{ exact: item.exact }}
+            className="flex h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-muted transition hover:bg-hover hover:text-fg data-[status=active]:bg-primary data-[status=active]:text-primary-fg"
+          >
+            <item.icon className="size-5" />
+            <span className="flex-1">{item.label}</span>
+            {item.badge === "rebook" && rebook > 0 && (
+              <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-[oklch(0.22_0.03_262)]">{rebook}</span>
+            )}
+          </Link>
+        ))}
+      </nav>
+
+      <nav className="space-y-1">
+        <p className="px-3 pb-2 text-xs font-medium tracking-wider text-subtle uppercase">Configuración</p>
+        {SOON.map((item) => (
+          <div key={item.label} className="flex h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] text-subtle" aria-disabled>
+            <item.icon className="size-5" />
+            <span className="flex-1">{item.label}</span>
+            <span className="rounded-full border border-line px-2 py-0.5 text-[0.7rem]">Pronto</span>
+          </div>
+        ))}
+      </nav>
+
+      <div className="mt-auto space-y-1 border-t border-line pt-4">
+        {data && (
+          <Link
+            to="/$slug"
+            params={{ slug: data.business.slug }}
+            target="_blank"
+            className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm text-muted hover:bg-hover hover:text-fg"
+          >
+            <ExternalLink className="size-4" /> Página de reservas
+          </Link>
+        )}
+        <button
+          onClick={() => {
+            api.resetDemo();
+            void qc.invalidateQueries();
+          }}
+          className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-muted hover:bg-hover hover:text-fg"
+        >
+          <RotateCcw className="size-4" /> Reiniciar datos demo
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function TopBar() {
+  const { data } = usePanelData();
+  const { mode, palette } = useTheme();
+  const owner = data?.staff.find((s) => s.role === "owner");
+
+  return (
+    <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-bg/80 px-4 py-3 backdrop-blur sm:px-6 lg:static lg:bg-transparent lg:px-10 lg:py-5 lg:backdrop-blur-none">
+      <Link to="/panel" className="flex min-w-0 items-center gap-2 lg:hidden">
+        <Logo iconOnly />
+        <span className="truncate font-semibold">{data?.business.name}</span>
+      </Link>
+      <div className="hidden lg:block" />
+      <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="icon"
+          title={palette === "inti" ? "Probar paleta verde azulado" : "Volver a tinta + ámbar"}
+          aria-label="Cambiar paleta de colores"
+          onClick={() => setPalette(palette === "inti" ? "teal" : "inti")}
+        >
+          <Palette />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={mode === "dark" ? "Usar modo claro" : "Usar modo oscuro"}
+          onClick={() => setThemeMode(mode === "dark" ? "light" : "dark")}
+        >
+          {mode === "dark" ? <Sun /> : <Moon />}
+        </Button>
+        {owner && <Avatar name={owner.name} className="ml-1 bg-inverse text-inverse-fg" />}
+      </div>
+    </header>
+  );
+}
+
+function BottomNav() {
+  const rebook = useRebookCount();
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      {NAV.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          activeOptions={{ exact: item.exact }}
+          className={cn(
+            "group relative flex flex-col items-center gap-1 py-2.5 text-[0.7rem] font-medium text-subtle",
+            "data-[status=active]:text-fg",
+          )}
+        >
+          <span className="grid h-7 w-12 place-items-center rounded-full transition group-data-[status=active]:bg-accent group-data-[status=active]:text-accent-fg">
+            <item.icon className="size-5" />
+          </span>
+          {item.label}
+          {item.badge === "rebook" && rebook > 0 && (
+            <span className="absolute top-1.5 right-[calc(50%-1.6rem)] grid size-4 place-items-center rounded-full bg-brand text-[0.6rem] font-bold text-[oklch(0.22_0.03_262)]">
+              {rebook}
+            </span>
+          )}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Encabezado de página: título grande, subtítulo y acciones. */
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between lg:mb-8">
+      <div>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-1.5 text-muted">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  );
+}

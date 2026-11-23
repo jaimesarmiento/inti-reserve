@@ -34,11 +34,11 @@ export function BookingPage() {
     queryFn: () => api.getPublicBusiness(slug),
   });
 
-  if (isLoading) return <Shell><p className="py-20 text-center text-stone-500">Cargando…</p></Shell>;
+  if (isLoading) return <Shell><p className="py-20 text-center text-muted">Cargando…</p></Shell>;
   if (error || !data) {
     return (
       <Shell>
-        <p className="py-20 text-center text-stone-600">No encontramos este negocio.</p>
+        <p className="py-20 text-center text-muted">No encontramos este negocio.</p>
       </Shell>
     );
   }
@@ -49,8 +49,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pb-8">
       {children}
-      <footer className="mt-auto pt-10 text-center text-xs text-stone-400">
-        Reservas con <Logo className="text-xs text-stone-500 [&_svg]:size-3.5" />
+      <footer className="mt-auto pt-10 text-center text-xs text-subtle">
+        Reservas con <Logo className="text-xs text-muted [&_svg]:size-3.5" />
       </footer>
     </div>
   );
@@ -73,20 +73,20 @@ function BookingFlow({ slug, data }: { slug: string; data: PublicBusiness }) {
 
   return (
     <Shell>
-      <header className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-3 border-b border-stone-200 bg-stone-50/90 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-3 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur">
         {back[step] ? (
           <Button variant="ghost" size="icon" aria-label="Volver" onClick={() => setStep(back[step]!)}>
             <ArrowLeft />
           </Button>
         ) : (
-          <div className="grid size-9 place-items-center rounded-full bg-ink text-sm font-semibold text-brand-500">
+          <div className="grid size-9 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-fg">
             {initials(business.name)}
           </div>
         )}
         <div className="min-w-0">
           <h1 className="truncate font-semibold">{business.name}</h1>
           {business.address && (
-            <p className="flex items-center gap-1 truncate text-xs text-stone-500">
+            <p className="flex items-center gap-1 truncate text-xs text-muted">
               <MapPin className="size-3" /> {business.address}
             </p>
           )}
@@ -109,11 +109,11 @@ function BookingFlow({ slug, data }: { slug: string; data: PublicBusiness }) {
                 setStep(only ? "time" : "staff");
               }}
             >
-              <Card className="flex items-start justify-between gap-4 p-4 transition hover:border-brand-500">
+              <Card className="flex items-start justify-between gap-4 p-4 transition hover:border-primary">
                 <div>
                   <p className="font-medium">{service.name}</p>
-                  {service.description && <p className="mt-0.5 text-sm text-stone-500">{service.description}</p>}
-                  <p className="mt-2 flex items-center gap-1 text-xs text-stone-500">
+                  {service.description && <p className="mt-0.5 text-sm text-muted">{service.description}</p>}
+                  <p className="mt-2 flex items-center gap-1 text-xs text-muted">
                     <Clock className="size-3.5" /> {service.durationMin} min
                     {service.depositCents > 0 && <> · Adelanto {formatPEN(service.depositCents)}</>}
                   </p>
@@ -137,7 +137,7 @@ function BookingFlow({ slug, data }: { slug: string; data: PublicBusiness }) {
                 setStep("time");
               }}
             >
-              <Card className="flex items-center gap-3 p-4 transition hover:border-brand-500">
+              <Card className="flex items-center gap-3 p-4 transition hover:border-primary">
                 <span
                   className="grid size-10 place-items-center rounded-full text-sm font-semibold text-white"
                   style={{ backgroundColor: s.color }}
@@ -146,7 +146,7 @@ function BookingFlow({ slug, data }: { slug: string; data: PublicBusiness }) {
                 </span>
                 <div>
                   <p className="font-medium">{s.name}</p>
-                  {s.id === ANY && <p className="text-sm text-stone-500">Te mostramos todos los horarios libres</p>}
+                  {s.id === ANY && <p className="text-sm text-muted">Te mostramos todos los horarios libres</p>}
                 </div>
               </Card>
             </button>
@@ -202,7 +202,7 @@ function Progress({ step }: { step: Step }) {
   return (
     <div className="mb-5 flex gap-1.5" aria-hidden>
       {STEPS.map((s, i) => (
-        <span key={s} className={cn("h-1 flex-1 rounded-full", i <= idx ? "bg-brand-500" : "bg-stone-200")} />
+        <span key={s} className={cn("h-1 flex-1 rounded-full", i <= idx ? "bg-brand" : "bg-line")} />
       ))}
     </div>
   );
@@ -212,7 +212,7 @@ function StepTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-1">
       <h2 className="text-xl font-semibold">{title}</h2>
-      {subtitle && <p className="text-sm text-stone-500">{subtitle}</p>}
+      {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
     </div>
   );
 }
@@ -268,10 +268,10 @@ function TimeStep(props: {
               onClick={() => props.onDate(d)}
               className={cn(
                 "flex w-14 shrink-0 snap-start flex-col items-center rounded-xl border py-2 transition",
-                active ? "border-ink bg-ink text-white" : "border-stone-200 bg-white hover:border-stone-400",
+                active ? "border-primary bg-primary text-primary-fg" : "border-line bg-surface hover:border-muted",
               )}
             >
-              <span className={cn("text-xs", active ? "text-stone-300" : "text-stone-500")}>
+              <span className={cn("text-xs", active ? "text-primary-fg/70" : "text-muted")}>
                 {d === today ? "Hoy" : weekday}
               </span>
               <span className="text-lg font-semibold">{day}</span>
@@ -280,25 +280,25 @@ function TimeStep(props: {
         })}
       </div>
 
-      <p className="mt-4 mb-3 text-sm font-medium text-stone-600">{formatDateLong(date, tz)}</p>
+      <p className="mt-4 mb-3 text-sm font-medium text-muted">{formatDateLong(date, tz)}</p>
 
       {isFetching && !data ? (
-        <p className="py-10 text-center text-sm text-stone-500">Buscando horarios…</p>
+        <p className="py-10 text-center text-sm text-muted">Buscando horarios…</p>
       ) : groups.length === 0 ? (
-        <Card className="p-6 text-center text-sm text-stone-600">
+        <Card className="p-6 text-center text-sm text-muted">
           No hay horarios libres este día. Prueba con otra fecha.
         </Card>
       ) : (
         <div className={cn("space-y-4 transition-opacity", isFetching && "opacity-60")}>
           {groups.map((g) => (
             <div key={g.label}>
-              <p className="mb-2 text-xs font-medium tracking-wide text-stone-500 uppercase">{g.label}</p>
+              <p className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">{g.label}</p>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {g.items.map((s) => (
                   <button
                     key={s.startsAt}
                     onClick={() => props.onPick(s)}
-                    className="h-11 rounded-xl border border-stone-200 bg-white text-sm font-medium transition hover:border-brand-500 hover:bg-brand-50"
+                    className="h-11 rounded-xl border border-line bg-surface text-sm font-medium transition hover:border-primary hover:bg-accent"
                   >
                     {formatTime(s.startsAt, tz)}
                   </button>
@@ -315,7 +315,7 @@ function TimeStep(props: {
 function Summary({ business, service, startsAt, staffName }: { business: PublicBusiness["business"]; service: Service; startsAt: string; staffName: string }) {
   const tz = business.timeZone;
   return (
-    <Card className="divide-y divide-stone-100 text-sm">
+    <Card className="divide-y divide-line text-sm">
       <Row label="Servicio" value={service.name} />
       <Row label="Profesional" value={staffName} />
       <Row label="Fecha" value={formatDateLong(localDateOf(Date.parse(startsAt), tz), tz)} />
@@ -328,7 +328,7 @@ function Summary({ business, service, startsAt, staffName }: { business: PublicB
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4 px-4 py-3">
-      <span className="text-stone-500">{label}</span>
+      <span className="text-muted">{label}</span>
       <span className="text-right font-medium">{value}</span>
     </div>
   );
@@ -402,14 +402,14 @@ function DetailsStep(props: {
           autoComplete="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="h-12 w-full rounded-xl border border-stone-300 bg-white px-4 outline-none focus:border-ink"
+          className="h-12 w-full rounded-xl border border-line bg-surface px-4 outline-none focus:border-primary"
           placeholder="Tu nombre"
         />
       </label>
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium">Celular (WhatsApp)</span>
-        <div className="flex h-12 items-center rounded-xl border border-stone-300 bg-white focus-within:border-ink">
-          <span className="pl-4 text-stone-500">+51</span>
+        <div className="flex h-12 items-center rounded-xl border border-line bg-surface focus-within:border-primary">
+          <span className="pl-4 text-muted">+51</span>
           <input
             required
             inputMode="tel"
@@ -423,15 +423,15 @@ function DetailsStep(props: {
         </div>
         {phoneError && <span className="mt-1 block text-sm text-red-600">{phoneError}</span>}
       </label>
-      <label className="flex items-start gap-3 text-sm text-stone-600">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-ink" />
+      <label className="flex items-start gap-3 text-sm text-muted">
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />
         <span>
           Acepto que {business.name} me envíe recordatorios y me avise cuando me toque volver. Puedo darme de baja cuando quiera.
         </span>
       </label>
 
       {service.depositCents > 0 && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
           Este servicio requiere un adelanto de <strong>{formatPEN(service.depositCents)}</strong> por Yape. Te
           indicaremos cómo pagarlo al confirmar.
         </p>
@@ -460,7 +460,7 @@ function DoneStep({ business, service, booking, staffName }: { business: PublicB
           {needsDeposit ? <Clock className="size-7 text-amber-700" /> : <Check className="size-7 text-emerald-700" />}
         </div>
         <h2 className="text-2xl font-semibold">{needsDeposit ? "¡Casi listo!" : "¡Reserva confirmada!"}</h2>
-        <p className="mt-1 text-stone-600">
+        <p className="mt-1 text-muted">
           {needsDeposit ? "Tu horario queda separado mientras confirmamos el adelanto." : "Te esperamos."}
         </p>
       </div>
@@ -468,7 +468,7 @@ function DoneStep({ business, service, booking, staffName }: { business: PublicB
       <Summary business={business} service={service} startsAt={booking.startsAt} staffName={staffName} />
 
       {needsDeposit && business.yapeNumber && (
-        <Card className="space-y-1 border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        <Card className="space-y-1 border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
           <p className="font-semibold">Paga el adelanto de {formatPEN(booking.depositCents)}</p>
           <p>
             Yapea al <strong>{business.yapeNumber}</strong> a nombre de {business.name} y envía la captura por WhatsApp.
@@ -487,7 +487,7 @@ function DoneStep({ business, service, booking, staffName }: { business: PublicB
           <MessageCircle className="size-5" /> Escribir al negocio por WhatsApp
         </a>
       )}
-      <p className="flex items-center justify-center gap-1 text-xs text-stone-500">
+      <p className="flex items-center justify-center gap-1 text-xs text-muted">
         <User className="size-3" /> Guarda este mensaje: para cambiar o cancelar, escríbele al negocio.
       </p>
     </section>

@@ -7,6 +7,7 @@ import {
   type Customer,
   type Service,
   type StaffMember,
+  type TimeOff,
   type WeeklyHours,
 } from "@inti-reserve/shared";
 
@@ -21,6 +22,7 @@ export interface DemoState {
   staff: StaffMember[];
   customers: Customer[];
   bookings: Booking[];
+  timeOff: TimeOff[];
 }
 
 const TZ = "America/Lima";
@@ -112,6 +114,32 @@ export function createDemoState(now = Date.now()): DemoState {
   add(2, "svc-corte", "stf-carlos", 0, "17:00", "confirmed");
   add(0, "svc-corte", "stf-diego", 1, "11:00", "cancelled");
   add(9, "svc-corte", "stf-carlos", 2, "15:30", "confirmed");
+  // (Sin citas futuras para Luis, Andrés, Renzo y Álvaro: son los clientes "por volver".)
+  add(7, "svc-barba", "stf-carlos", 1, "10:00", "confirmed");
+  add(4, "svc-tinte", "stf-carlos", 1, "15:30", "pending_deposit");
+  add(6, "svc-combo", "stf-diego", 1, "12:00", "confirmed", true);
+  add(2, "svc-corte", "stf-diego", 2, "10:15", "confirmed");
+  add(7, "svc-corte", "stf-diego", 2, "17:00", "confirmed");
+  add(5, "svc-combo", "stf-carlos", 3, "11:30", "confirmed", true);
+  add(6, "svc-corte", "stf-diego", 4, "16:00", "confirmed");
+  add(9, "svc-barba", "stf-carlos", 5, "10:30", "confirmed");
+  add(4, "svc-combo", "stf-diego", 5, "11:00", "pending_deposit");
 
-  return { business, services, staff, customers, bookings };
+  // Descansos y bloqueos puntuales.
+  const block = (staffId: string, dayOffset: number, from: number, to: number, reason: string): TimeOff => {
+    const date = addDays(today, dayOffset);
+    return {
+      id: `off-${staffId}-${dayOffset}`,
+      staffId,
+      startsAt: new Date(zonedToUtc(date, from, TZ)).toISOString(),
+      endsAt: new Date(zonedToUtc(date, to, TZ)).toISOString(),
+      reason,
+    };
+  };
+  const timeOff: TimeOff[] = [
+    block("stf-diego", 1, 15 * 60, 17 * 60, "Trámite personal"),
+    block("stf-carlos", 4, 0, 24 * 60, "Día libre"),
+  ];
+
+  return { business, services, staff, customers, bookings, timeOff };
 }
