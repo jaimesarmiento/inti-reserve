@@ -1,0 +1,40 @@
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function formatDateLong(date: string, timeZone: string): string {
+  // Mediodía UTC evita que el día "salte" al formatear en otra zona.
+  const d = new Date(`${date}T12:00:00Z`);
+  return capitalize(new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone }).format(d));
+}
+
+export function formatDateShort(date: string, timeZone: string): { weekday: string; day: string } {
+  const d = new Date(`${date}T12:00:00Z`);
+  return {
+    weekday: capitalize(new Intl.DateTimeFormat("es-PE", { weekday: "short", timeZone }).format(d).replace(".", "")),
+    day: new Intl.DateTimeFormat("es-PE", { day: "numeric", timeZone }).format(d),
+  };
+}
+
+export function formatTime(iso: string | number, timeZone: string): string {
+  return new Intl.DateTimeFormat("es-PE", { hour: "numeric", minute: "2-digit", hour12: true, timeZone })
+    .format(new Date(iso))
+    .replace(/\s/g, " ");
+}
+
+export function whatsappLink(phoneE164: string, text: string): string {
+  return `https://wa.me/${phoneE164.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+}
+
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}

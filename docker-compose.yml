@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: inti
+      POSTGRES_PASSWORD: inti
+      POSTGRES_DB: inti_reserve
+    ports:
+      # 5433 para no chocar con un PostgreSQL instalado en Windows (5432)
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

@@ -1,0 +1,25 @@
+{
+  "name": "inti-reserve",
+  "private": true,
+  "description": "Inti Reserve: reservas y recuperación de clientes para negocios de belleza",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @inti-reserve/web dev",
+    "dev:api": "pnpm --filter @inti-reserve/api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:up": "docker compose up -d db",
+    "db:migrate": "pnpm --filter @inti-reserve/api db:migrate",
+    "db:setup": "psql -U postgres -h localhost -f scripts/db-setup.sql"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}
