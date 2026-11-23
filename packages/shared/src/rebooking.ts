@@ -35,9 +35,7 @@ export function rebookSuggestions(
 
   const hasUpcoming = new Set(
     bookings
-      .filter(
-        (b) => (b.status === "confirmed" || b.status === "pending_deposit") && Date.parse(b.startsAt) >= opts.now,
-      )
+      .filter((b) => (b.status === "confirmed" || b.status === "pending_deposit") && Date.parse(b.startsAt) >= opts.now)
       .map((b) => b.customerId),
   );
 

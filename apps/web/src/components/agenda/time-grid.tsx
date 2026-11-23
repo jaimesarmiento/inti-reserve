@@ -103,7 +103,10 @@ export function TimeGrid({
     <div className="overflow-x-auto">
       <div style={{ minWidth: minColWidth ? columns.length * minColWidth + 56 : undefined }}>
         {/* Encabezados */}
-        <div className="sticky top-0 z-10 grid border-b border-line bg-surface" style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(0, 1fr))` }}>
+        <div
+          className="sticky top-0 z-10 grid border-b border-line bg-surface"
+          style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(0, 1fr))` }}
+        >
           <div />
           {columns.map((c) => (
             <div key={c.key} className="border-l border-line px-2 py-3 text-center first:border-l-0">
@@ -116,7 +119,11 @@ export function TimeGrid({
         <div className="grid" style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(0, 1fr))` }}>
           <div className="relative" style={{ height }}>
             {hourMarks.slice(0, -1).map((m) => (
-              <span key={m} className="absolute right-2 -translate-y-1/2 text-xs text-subtle tabular-nums first:translate-y-0" style={{ top: top(m) }}>
+              <span
+                key={m}
+                className="absolute right-2 -translate-y-1/2 text-xs text-subtle tabular-nums first:translate-y-0"
+                style={{ top: top(m) }}
+              >
                 {String(m / 60).padStart(2, "0")}:00
               </span>
             ))}
@@ -134,7 +141,10 @@ export function TimeGrid({
             );
             const lanes = layoutLanes(events);
             const offs = timeOff.filter(
-              (t) => t.staffId === col.staff.id && Date.parse(t.startsAt) < dayStart + 86_400_000 && Date.parse(t.endsAt) > dayStart,
+              (t) =>
+                t.staffId === col.staff.id &&
+                Date.parse(t.startsAt) < dayStart + 86_400_000 &&
+                Date.parse(t.endsAt) > dayStart,
             );
             const nowMin = col.isToday ? localMinutesOf(now, tz) : -1;
 
@@ -169,7 +179,11 @@ export function TimeGrid({
                 })}
                 {/* Líneas de hora */}
                 {hourMarks.slice(1, -1).map((m) => (
-                  <div key={m} className="pointer-events-none absolute inset-x-0 border-t border-line/70" style={{ top: top(m) }} />
+                  <div
+                    key={m}
+                    className="pointer-events-none absolute inset-x-0 border-t border-line/70"
+                    style={{ top: top(m) }}
+                  />
                 ))}
                 {/* Descansos */}
                 {offs.map((t) => {
@@ -213,7 +227,9 @@ export function TimeGrid({
                         width: `calc(${100 / n}% - 8px)`,
                       }}
                     >
-                      <p className={cn("truncate text-[0.8rem] leading-tight font-semibold", strike && "line-through")}>{customer?.name}</p>
+                      <p className={cn("truncate text-[0.8rem] leading-tight font-semibold", strike && "line-through")}>
+                        {customer?.name}
+                      </p>
                       {h >= 38 && (
                         <p className="truncate text-[0.72rem] leading-tight opacity-80">
                           {formatTime(b.startsAt, tz)} · {service?.name}
@@ -224,7 +240,10 @@ export function TimeGrid({
                 })}
                 {/* Ahora */}
                 {nowMin >= hours.startMin && nowMin <= hours.endMin && (
-                  <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: top(nowMin) }}>
+                  <div
+                    className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
+                    style={{ top: top(nowMin) }}
+                  >
                     <span className="-ml-1 size-2 rounded-full bg-red-500" />
                     <span className="h-px flex-1 bg-red-500" />
                   </div>

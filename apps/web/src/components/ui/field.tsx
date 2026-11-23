@@ -5,7 +5,21 @@ import { cn } from "@/lib/utils";
 const control =
   "h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-fg outline-none transition placeholder:text-subtle focus:border-primary focus:ring-3 focus:ring-ring/25 disabled:bg-soft disabled:text-muted aria-invalid:border-red-500";
 
-export function Field({ label, required, hint, error, children, className }: { label: ReactNode; required?: boolean; hint?: ReactNode; error?: ReactNode; children: ReactNode; className?: string }) {
+export function Field({
+  label,
+  required,
+  hint,
+  error,
+  children,
+  className,
+}: {
+  label: ReactNode;
+  required?: boolean;
+  hint?: ReactNode;
+  error?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <label className={cn("block", className)}>
       <span className="mb-1.5 block text-sm font-medium">
@@ -71,7 +85,17 @@ export function Segmented<T extends string>({
 }
 
 /** Interruptor accesible (role="switch"). */
-export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -104,7 +128,17 @@ export function parseSoles(v: string): number {
 export const centsToInput = (c: number) => (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2));
 
 /** Chip conmutable para filtros. */
-export function Chip({ active, color, children, onClick }: { active: boolean; color?: string; children: ReactNode; onClick: () => void }) {
+export function Chip({
+  active,
+  color,
+  children,
+  onClick,
+}: {
+  active: boolean;
+  color?: string;
+  children: ReactNode;
+  onClick: () => void;
+}) {
   return (
     <button
       onClick={onClick}

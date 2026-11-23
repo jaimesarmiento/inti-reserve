@@ -8,14 +8,14 @@ Reservas en línea y clientes que vuelven, para barberías y salones de belleza 
 
 Prototipo navegable + núcleo técnico. El frontend funciona hoy con **datos simulados** (localStorage) para mostrarlo en entrevistas; la API real ya tiene el modelo de datos, la protección contra reservas dobles y las rutas públicas.
 
-| Pieza | Estado |
-| --- | --- |
-| Página pública de reservas (`/barberia-inti`) | ✅ prototipo con datos simulados |
+| Pieza                                                                               | Estado                           |
+| ----------------------------------------------------------------------------------- | -------------------------------- |
+| Página pública de reservas (`/barberia-inti`)                                       | ✅ prototipo con datos simulados |
 | Panel del negocio (`/panel`): agenda, adelantos, asistencia, "por volver", clientes | ✅ prototipo con datos simulados |
-| Lógica de disponibilidad y "volver a reservar" (`packages/shared`) | ✅ con tests |
-| Esquema Postgres multi-tenant + exclusion constraint + RLS | ✅ migraciones listas |
-| API pública (negocio, disponibilidad, crear reserva) | ✅ falta probar contra Postgres |
-| Autenticación del panel (Better Auth) y rutas de administración | ⏳ siguiente paso |
+| Lógica de disponibilidad y "volver a reservar" (`packages/shared`)                  | ✅ con tests                     |
+| Esquema Postgres multi-tenant + exclusion constraint + RLS                          | ✅ migraciones listas            |
+| API pública (negocio, disponibilidad, crear reserva)                                | ✅ falta probar contra Postgres  |
+| Autenticación del panel (Better Auth) y rutas de administración                     | ⏳ siguiente paso                |
 
 ## Stack
 
@@ -26,7 +26,7 @@ Prototipo navegable + núcleo técnico. El frontend funciona hoy con **datos sim
 
 ## Decisiones técnicas clave
 
-- **Cero reservas dobles, garantizado por la base de datos.** `bookings_no_overlap` es una *exclusion constraint* (`btree_gist` + `tstzrange`). Si dos clientes confirman el mismo horario a la vez, la segunda inserción falla (`23P01`) y la API responde 409. Ver `apps/api/drizzle/0001_constraints_and_rls.sql` y su test de concurrencia.
+- **Cero reservas dobles, garantizado por la base de datos.** `bookings_no_overlap` es una _exclusion constraint_ (`btree_gist` + `tstzrange`). Si dos clientes confirman el mismo horario a la vez, la segunda inserción falla (`23P01`) y la API responde 409. Ver `apps/api/drizzle/0001_constraints_and_rls.sql` y su test de concurrencia.
 - **Multi-tenancy en tres capas:** filtros por negocio en la API, FK compuestas `(business_id, id)` y Row Level Security con `app.business_id` fijado por transacción (`withTenant`).
 - **Zonas horarias:** instantes en `timestamptz` (UTC); horarios laborales en hora local del negocio (`America/Lima` por defecto, sin fijarla en el código).
 - **Precio congelado en la reserva:** cambiar el precio de un servicio no altera citas pasadas.

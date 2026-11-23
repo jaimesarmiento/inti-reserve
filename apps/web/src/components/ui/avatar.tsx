@@ -14,7 +14,17 @@ function toneFor(name: string) {
   return TONES[h % TONES.length];
 }
 
-export function Avatar({ name, color, size = "md", className }: { name: string; color?: string; size?: "sm" | "md" | "lg"; className?: string }) {
+export function Avatar({
+  name,
+  color,
+  size = "md",
+  className,
+}: {
+  name: string;
+  color?: string;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
   return (
     <span
       className={cn(

@@ -5,9 +5,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 const features = [
-  { icon: CalendarCheck, title: "Reservas sin chat", text: "Tus clientes eligen servicio, profesional y horario desde un enlace. Sin apps ni cuentas." },
-  { icon: ShieldCheck, title: "Cero cruces", text: "Dos personas nunca pueden quedarse con el mismo horario, aunque confirmen al mismo tiempo." },
-  { icon: Repeat, title: "Clientes que vuelven", text: "Te avisamos a quién le toca su próximo corte para invitarlo a reservar de nuevo." },
+  {
+    icon: CalendarCheck,
+    title: "Reservas sin chat",
+    text: "Tus clientes eligen servicio, profesional y horario desde un enlace. Sin apps ni cuentas.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Cero cruces",
+    text: "Dos personas nunca pueden quedarse con el mismo horario, aunque confirmen al mismo tiempo.",
+  },
+  {
+    icon: Repeat,
+    title: "Clientes que vuelven",
+    text: "Te avisamos a quién le toca su próximo corte para invitarlo a reservar de nuevo.",
+  },
 ];
 
 export function HomePage() {
@@ -30,7 +42,11 @@ export function HomePage() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Link to="/$slug" params={{ slug: "barberia-inti" }} className={buttonVariants({ variant: "brand", size: "lg" })}>
+          <Link
+            to="/$slug"
+            params={{ slug: "barberia-inti" }}
+            className={buttonVariants({ variant: "brand", size: "lg" })}
+          >
             <CalendarCheck /> Ver página de reservas
           </Link>
           <Link to="/panel" className={buttonVariants({ variant: "outline", size: "lg" })}>
@@ -49,9 +65,7 @@ export function HomePage() {
         </div>
       </main>
 
-      <footer className="text-xs text-muted">
-        Datos de demostración guardados solo en este navegador.
-      </footer>
+      <footer className="text-xs text-muted">Datos de demostración guardados solo en este navegador.</footer>
     </div>
   );
 }

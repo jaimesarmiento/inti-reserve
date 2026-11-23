@@ -39,13 +39,21 @@ export const serviceInputSchema = z
   .object({
     name: z.string().trim().min(2, "Ingresa un nombre").max(60),
     description: z.string().trim().max(200).optional(),
-    durationMin: z.number().int().min(5, "Mínimo 5 minutos").max(480, "Máximo 8 horas").multipleOf(5, "Usa múltiplos de 5 minutos"),
+    durationMin: z
+      .number()
+      .int()
+      .min(5, "Mínimo 5 minutos")
+      .max(480, "Máximo 8 horas")
+      .multipleOf(5, "Usa múltiplos de 5 minutos"),
     priceCents: z.number().int().min(0, "El precio no puede ser negativo"),
     depositCents: z.number().int().min(0),
     rebookAfterDays: z.number().int().min(1).max(365).optional(),
     active: z.boolean(),
   })
-  .refine((s) => s.depositCents <= s.priceCents, { message: "El adelanto no puede superar el precio", path: ["depositCents"] });
+  .refine((s) => s.depositCents <= s.priceCents, {
+    message: "El adelanto no puede superar el precio",
+    path: ["depositCents"],
+  });
 export type ServiceInput = z.infer<typeof serviceInputSchema>;
 
 export const staffInputSchema = z.object({
@@ -64,7 +72,10 @@ export const timeOffInputSchema = z
     endsAt: z.iso.datetime(),
     reason: z.string().trim().max(80).optional(),
   })
-  .refine((t) => Date.parse(t.startsAt) < Date.parse(t.endsAt), { message: "El fin debe ser posterior al inicio", path: ["endsAt"] });
+  .refine((t) => Date.parse(t.startsAt) < Date.parse(t.endsAt), {
+    message: "El fin debe ser posterior al inicio",
+    path: ["endsAt"],
+  });
 export type TimeOffInput = z.infer<typeof timeOffInputSchema>;
 
 export const SLOT_STEPS = [5, 10, 15, 20, 30, 60] as const;
@@ -81,7 +92,11 @@ export const businessSettingsSchema = z.object({
     .transform((v) => v.replace(/\s/g, ""))
     .refine((v) => /^9\d{8}$/.test(v), "Número de Yape inválido (9 dígitos)")
     .optional(),
-  minNoticeMin: z.number().int().min(0).max(7 * 24 * 60),
+  minNoticeMin: z
+    .number()
+    .int()
+    .min(0)
+    .max(7 * 24 * 60),
   maxAdvanceDays: z.number().int().min(1, "Mínimo 1 día").max(180, "Máximo 180 días"),
   slotStepMin: z.number().refine((n) => (SLOT_STEPS as readonly number[]).includes(n), "Intervalo no permitido"),
 });

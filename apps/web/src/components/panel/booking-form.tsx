@@ -11,8 +11,7 @@ import { formatDateLong, formatTime } from "@/lib/utils";
 import { useLookups, usePanelData } from "./panel-context";
 
 export type BookingFormIntent =
-  | { kind: "new"; date?: string; staffId?: string; startsAt?: string }
-  | { kind: "reschedule"; booking: Booking };
+  { kind: "new"; date?: string; staffId?: string; startsAt?: string } | { kind: "reschedule"; booking: Booking };
 
 /** Diálogo para registrar una cita desde el panel o reprogramar una existente. */
 export function BookingForm({ intent, onClose }: { intent: BookingFormIntent | null; onClose: () => void }) {
@@ -46,7 +45,9 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
   const [name, setName] = useState("");
   const [consent, setConsent] = useState(false);
   const [serviceId, setServiceId] = useState(editing?.serviceId ?? state?.services[0]?.id ?? "");
-  const [pickedStaffId, setStaffId] = useState(editing?.staffId ?? (intent.kind === "new" ? intent.staffId : undefined) ?? "");
+  const [pickedStaffId, setStaffId] = useState(
+    editing?.staffId ?? (intent.kind === "new" ? intent.staffId : undefined) ?? "",
+  );
   const [date, setDate] = useState(
     editing
       ? localDateOf(Date.parse(editing.startsAt), tz)
@@ -137,10 +138,22 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
             hint={existing ? undefined : "Si ya es cliente, lo reconocemos."}
             error={phone.length >= 9 && !parsedPhone.success ? "Celular inválido" : undefined}
           >
-            <Input inputMode="tel" value={phone} onChange={(e) => onPhoneChange(e.target.value)} placeholder="987 654 321" data-autofocus />
+            <Input
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => onPhoneChange(e.target.value)}
+              placeholder="987 654 321"
+              data-autofocus
+            />
           </Field>
           <Field label="Nombre" required>
-            <Input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} placeholder="Nombre del cliente" />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              minLength={2}
+              placeholder="Nombre del cliente"
+            />
           </Field>
           {existing && (
             <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:col-span-2 dark:bg-emerald-400/10 dark:text-emerald-300">
@@ -212,14 +225,20 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
 
       {!editing && (
         <label className="flex items-start gap-3 text-sm text-muted">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="mt-0.5 size-4 accent-[var(--primary)]"
+          />
           El cliente aceptó recibir recordatorios y avisos de nueva visita por WhatsApp.
         </label>
       )}
 
       {service && service.depositCents > 0 && !editing && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
-          Requiere adelanto de {formatPEN(service.depositCents)}. La cita quedará en «Espera adelanto» hasta que lo marques como recibido.
+          Requiere adelanto de {formatPEN(service.depositCents)}. La cita quedará en «Espera adelanto» hasta que lo
+          marques como recibido.
         </p>
       )}
 

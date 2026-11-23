@@ -44,7 +44,12 @@ export function ClientesPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={<Users />} label="Clientes" value={data.length} />
-        <StatCard icon={<Repeat />} label="Frecuentes" value={data.filter((c) => c.visits >= 2).length} hint="2 o más visitas" />
+        <StatCard
+          icon={<Repeat />}
+          label="Frecuentes"
+          value={data.filter((c) => c.visits >= 2).length}
+          hint="2 o más visitas"
+        />
         <StatCard icon={<UserX />} label="Con ausencias" value={data.filter((c) => c.noShows > 0).length} />
         <StatCard
           tone="accent"
@@ -59,7 +64,12 @@ export function ClientesPage() {
         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:p-5">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o celular" className="pl-10" />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Buscar por nombre o celular"
+              className="pl-10"
+            />
           </div>
           <div className="sm:w-56">
             <Select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
@@ -143,7 +153,11 @@ export function ClientesPage() {
 function CustomerBadges({ c }: { c: CustomerSummary }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {c.nextBooking && <Badge dot className="bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300">Cita próxima</Badge>}
+      {c.nextBooking && (
+        <Badge dot className="bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300">
+          Cita próxima
+        </Badge>
+      )}
       {c.noShows > 0 && (
         <Badge dot className="bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-300">
           {c.noShows} {c.noShows === 1 ? "ausencia" : "ausencias"}
@@ -151,7 +165,9 @@ function CustomerBadges({ c }: { c: CustomerSummary }) {
       )}
       {!c.marketingConsent && <Badge className="border border-line text-muted">Sin avisos</Badge>}
       {!c.nextBooking && c.noShows === 0 && c.marketingConsent && (
-        <Badge dot className="bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300">Al día</Badge>
+        <Badge dot className="bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300">
+          Al día
+        </Badge>
       )}
     </div>
   );

@@ -37,7 +37,11 @@ const panelRoute = createRoute({
 const VIEWS: AgendaView[] = ["day", "week", "month", "list"];
 
 const panelChildren = [
-  createRoute({ getParentRoute: () => panelRoute, path: "/", component: lazyRouteComponent(() => import("./routes/panel/dashboard"), "DashboardPage") }),
+  createRoute({
+    getParentRoute: () => panelRoute,
+    path: "/",
+    component: lazyRouteComponent(() => import("./routes/panel/dashboard"), "DashboardPage"),
+  }),
   createRoute({
     getParentRoute: () => panelRoute,
     path: "/agenda",
@@ -48,11 +52,31 @@ const panelChildren = [
       staff: typeof s.staff === "string" ? s.staff : undefined,
     }),
   }),
-  createRoute({ getParentRoute: () => panelRoute, path: "/clientes", component: lazyRouteComponent(() => import("./routes/panel/clientes"), "ClientesPage") }),
-  createRoute({ getParentRoute: () => panelRoute, path: "/por-volver", component: lazyRouteComponent(() => import("./routes/panel/por-volver"), "PorVolverPage") }),
-  createRoute({ getParentRoute: () => panelRoute, path: "/servicios", component: lazyRouteComponent(() => import("./routes/panel/servicios"), "ServiciosPage") }),
-  createRoute({ getParentRoute: () => panelRoute, path: "/equipo", component: lazyRouteComponent(() => import("./routes/panel/equipo"), "EquipoPage") }),
-  createRoute({ getParentRoute: () => panelRoute, path: "/ajustes", component: lazyRouteComponent(() => import("./routes/panel/ajustes"), "AjustesPage") }),
+  createRoute({
+    getParentRoute: () => panelRoute,
+    path: "/clientes",
+    component: lazyRouteComponent(() => import("./routes/panel/clientes"), "ClientesPage"),
+  }),
+  createRoute({
+    getParentRoute: () => panelRoute,
+    path: "/por-volver",
+    component: lazyRouteComponent(() => import("./routes/panel/por-volver"), "PorVolverPage"),
+  }),
+  createRoute({
+    getParentRoute: () => panelRoute,
+    path: "/servicios",
+    component: lazyRouteComponent(() => import("./routes/panel/servicios"), "ServiciosPage"),
+  }),
+  createRoute({
+    getParentRoute: () => panelRoute,
+    path: "/equipo",
+    component: lazyRouteComponent(() => import("./routes/panel/equipo"), "EquipoPage"),
+  }),
+  createRoute({
+    getParentRoute: () => panelRoute,
+    path: "/ajustes",
+    component: lazyRouteComponent(() => import("./routes/panel/ajustes"), "AjustesPage"),
+  }),
 ] as const;
 
 const bookingRoute = createRoute({

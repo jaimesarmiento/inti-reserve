@@ -21,7 +21,15 @@ export function BookingDrawer({ bookingId, onClose }: { bookingId: string | null
   );
 }
 
-function DrawerBody({ bookingId, onClose, lookups }: { bookingId: string; onClose: () => void; lookups: ReturnType<typeof useLookups> }) {
+function DrawerBody({
+  bookingId,
+  onClose,
+  lookups,
+}: {
+  bookingId: string;
+  onClose: () => void;
+  lookups: ReturnType<typeof useLookups>;
+}) {
   const { data: state } = usePanelData();
   const update = useUpdateBooking();
   const now = useNow();
@@ -68,7 +76,11 @@ function DrawerBody({ bookingId, onClose, lookups }: { bookingId: string; onClos
           <Row
             label="Adelanto"
             value={
-              <span className={booking.depositPaid ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300"}>
+              <span
+                className={
+                  booking.depositPaid ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300"
+                }
+              >
                 {formatPEN(booking.depositCents)} · {booking.depositPaid ? "recibido" : "pendiente"}
               </span>
             }
@@ -85,7 +97,12 @@ function DrawerBody({ bookingId, onClose, lookups }: { bookingId: string; onClos
       {open && (
         <div className="space-y-2">
           {booking.status === "pending_deposit" && (
-            <Button variant="brand" className="w-full" disabled={busy} onClick={() => act({ id: booking.id, depositPaid: true })}>
+            <Button
+              variant="brand"
+              className="w-full"
+              disabled={busy}
+              onClick={() => act({ id: booking.id, depositPaid: true })}
+            >
               <Wallet /> Marcar adelanto recibido
             </Button>
           )}

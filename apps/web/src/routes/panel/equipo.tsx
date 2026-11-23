@@ -111,13 +111,24 @@ export function EquipoPage() {
         open={editing !== null}
         onClose={() => setEditing(null)}
         title={editing?.member ? `Editar a ${editing.member.name}` : "Agregar profesional"}
-        description={editing?.member ? undefined : "Empieza con un horario de lunes a sábado; puedes ajustarlo después."}
+        description={
+          editing?.member ? undefined : "Empieza con un horario de lunes a sábado; puedes ajustarlo después."
+        }
       >
-        {editing && <StaffForm key={editing.member?.id ?? "new"} member={editing.member} onDone={() => setEditing(null)} />}
+        {editing && (
+          <StaffForm key={editing.member?.id ?? "new"} member={editing.member} onDone={() => setEditing(null)} />
+        )}
       </Dialog>
 
-      <Dialog open={offFor !== null} onClose={() => setOffFor(null)} title={`Descanso de ${offFor?.name ?? ""}`} description="Vacaciones, trámites o cualquier bloqueo puntual. Ese tiempo deja de ofrecerse para reservas.">
-        {offFor && <TimeOffForm key={offFor.id} member={offFor} tz={state.business.timeZone} onDone={() => setOffFor(null)} />}
+      <Dialog
+        open={offFor !== null}
+        onClose={() => setOffFor(null)}
+        title={`Descanso de ${offFor?.name ?? ""}`}
+        description="Vacaciones, trámites o cualquier bloqueo puntual. Ese tiempo deja de ofrecerse para reservas."
+      >
+        {offFor && (
+          <TimeOffForm key={offFor.id} member={offFor} tz={state.business.timeZone} onDone={() => setOffFor(null)} />
+        )}
       </Dialog>
     </div>
   );
@@ -174,7 +185,9 @@ function HoursEditor({ member }: { member: StaffMember }) {
                       step={900}
                       value={r.start}
                       aria-label={`${label}, tramo ${i + 1}, desde`}
-                      onChange={(e) => update(idx, (rs) => rs.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))}
+                      onChange={(e) =>
+                        update(idx, (rs) => rs.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))
+                      }
                       className="h-10 w-32"
                     />
                     <span className="text-muted">–</span>
@@ -183,7 +196,9 @@ function HoursEditor({ member }: { member: StaffMember }) {
                       step={900}
                       value={r.end}
                       aria-label={`${label}, tramo ${i + 1}, hasta`}
-                      onChange={(e) => update(idx, (rs) => rs.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))}
+                      onChange={(e) =>
+                        update(idx, (rs) => rs.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))
+                      }
                       className="h-10 w-32"
                     />
                     <Button
@@ -204,7 +219,8 @@ function HoursEditor({ member }: { member: StaffMember }) {
                       update(idx, (rs) => {
                         const last = rs[rs.length - 1];
                         const start = last ? Math.min(parseHHMM(last.end) + 60, 22 * 60) : 15 * 60;
-                        const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+                        const fmt = (m: number) =>
+                          `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
                         return [...rs, { start: fmt(start), end: fmt(Math.min(start + 120, 23 * 60 + 45)) }];
                       })
                     }
@@ -239,14 +255,26 @@ function HoursEditor({ member }: { member: StaffMember }) {
 
 // ---------------------------------------------------------------------------
 
-function TimeOffList({ member, timeOff, tz, onAdd }: { member: StaffMember; timeOff: TimeOff[]; tz: string; onAdd: () => void }) {
+function TimeOffList({
+  member,
+  timeOff,
+  tz,
+  onAdd,
+}: {
+  member: StaffMember;
+  timeOff: TimeOff[];
+  tz: string;
+  onAdd: () => void;
+}) {
   const qc = useQueryClient();
   const remove = useMutation({
     mutationFn: (id: string) => api.deleteTimeOff(id),
     onSuccess: () => void qc.invalidateQueries(),
   });
   const now = useNow();
-  const upcoming = timeOff.filter((t) => Date.parse(t.endsAt) > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const upcoming = timeOff
+    .filter((t) => Date.parse(t.endsAt) > now)
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
   return (
     <div className="border-t border-line p-5 sm:p-6 xl:border-t-0">
@@ -272,11 +300,15 @@ function TimeOffList({ member, timeOff, tz, onAdd }: { member: StaffMember; time
             const startDate = localDateOf(s, tz);
             const fullDay = localMinutesOf(s, tz) === 0 && e - s >= 86_400_000 - 60_000;
             return (
-              <li key={t.id} className="bg-stripes flex items-center gap-3 rounded-2xl border border-line bg-soft/60 px-4 py-3">
+              <li
+                key={t.id}
+                className="bg-stripes flex items-center gap-3 rounded-2xl border border-line bg-soft/60 px-4 py-3"
+              >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{t.reason || "Bloqueado"}</p>
                   <p className="truncate text-xs text-muted">
-                    {formatDateLong(startDate, tz)} · {fullDay ? "Todo el día" : `${formatTime(s, tz)} – ${formatTime(e, tz)}`}
+                    {formatDateLong(startDate, tz)} ·{" "}
+                    {fullDay ? "Todo el día" : `${formatTime(s, tz)} – ${formatTime(e, tz)}`}
                   </p>
                 </div>
                 <Button
@@ -322,8 +354,15 @@ function TimeOffForm({ member, tz, onDone }: { member: StaffMember; tz: string; 
     e.preventDefault();
     const startMin = fullDay ? 0 : parseHHMM(from);
     const startsAt = new Date(zonedToUtc(date, startMin, tz)).toISOString();
-    const endsAt = new Date(fullDay ? zonedToUtc(addDays(date, 1), 0, tz) : zonedToUtc(date, parseHHMM(to), tz)).toISOString();
-    const parsed = timeOffInputSchema.safeParse({ staffId: member.id, startsAt, endsAt, reason: reason.trim() || undefined });
+    const endsAt = new Date(
+      fullDay ? zonedToUtc(addDays(date, 1), 0, tz) : zonedToUtc(date, parseHHMM(to), tz),
+    ).toISOString();
+    const parsed = timeOffInputSchema.safeParse({
+      staffId: member.id,
+      startsAt,
+      endsAt,
+      reason: reason.trim() || undefined,
+    });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message);
     setError(undefined);
     mutation.mutate(parsed.data);
@@ -333,7 +372,11 @@ function TimeOffForm({ member, tz, onDone }: { member: StaffMember; tz: string; 
     return (
       <div className="space-y-4">
         <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
-          Descanso guardado. Ojo: {member.name} tiene <strong>{conflicts} {conflicts === 1 ? "cita" : "citas"}</strong> en ese horario. Reprográmalas o cancélalas desde la Agenda.
+          Descanso guardado. Ojo: {member.name} tiene{" "}
+          <strong>
+            {conflicts} {conflicts === 1 ? "cita" : "citas"}
+          </strong>{" "}
+          en ese horario. Reprográmalas o cancélalas desde la Agenda.
         </p>
         <div className="flex justify-end">
           <Button onClick={onDone}>Entendido</Button>
@@ -349,7 +392,12 @@ function TimeOffForm({ member, tz, onDone }: { member: StaffMember; tz: string; 
           <Input type="date" value={date} min={today} onChange={(e) => setDate(e.target.value)} data-autofocus />
         </Field>
         <Field label="Motivo" hint="Solo lo ve tu equipo.">
-          <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej.: Vacaciones, trámite" maxLength={80} />
+          <Input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Ej.: Vacaciones, trámite"
+            maxLength={80}
+          />
         </Field>
       </div>
       <div className="flex items-center justify-between rounded-2xl bg-soft px-4 py-3">
@@ -386,7 +434,9 @@ function StaffForm({ member, onDone }: { member?: StaffMember; onDone: () => voi
   const { data: state } = usePanelData();
   const [name, setName] = useState(member?.name ?? "");
   const [role, setRole] = useState<StaffRole>(member?.role ?? "staff");
-  const [color, setColor] = useState(member?.color ?? COLORS.find((c) => !state?.staff.some((s) => s.color === c)) ?? COLORS[0]!);
+  const [color, setColor] = useState(
+    member?.color ?? COLORS.find((c) => !state?.staff.some((s) => s.color === c)) ?? COLORS[0]!,
+  );
   const [serviceIds, setServiceIds] = useState<string[]>(member?.serviceIds ?? []);
   const [error, setError] = useState<string>();
 
@@ -400,7 +450,13 @@ function StaffForm({ member, onDone }: { member?: StaffMember; onDone: () => voi
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const parsed = staffInputSchema.safeParse({ name, role, color, serviceIds, weeklyHours: member?.weeklyHours ?? DEFAULT_HOURS });
+    const parsed = staffInputSchema.safeParse({
+      name,
+      role,
+      color,
+      serviceIds,
+      weeklyHours: member?.weeklyHours ?? DEFAULT_HOURS,
+    });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message);
     setError(undefined);
     mutation.mutate(parsed.data);
@@ -414,7 +470,10 @@ function StaffForm({ member, onDone }: { member?: StaffMember; onDone: () => voi
         <Field label="Nombre" required>
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" data-autofocus />
         </Field>
-        <Field label="Rol" hint={isOnlyOwner ? "El negocio necesita al menos un dueño." : "Define qué podrá hacer al iniciar sesión."}>
+        <Field
+          label="Rol"
+          hint={isOnlyOwner ? "El negocio necesita al menos un dueño." : "Define qué podrá hacer al iniciar sesión."}
+        >
           <Select value={role} onChange={(e) => setRole(e.target.value as StaffRole)} disabled={isOnlyOwner}>
             {STAFF_ROLES.map((r) => (
               <option key={r} value={r}>
@@ -435,7 +494,10 @@ function StaffForm({ member, onDone }: { member?: StaffMember; onDone: () => voi
               aria-label={`Color ${c}`}
               aria-pressed={color === c}
               onClick={() => setColor(c)}
-              className={cn("grid size-9 place-items-center rounded-full ring-offset-2 ring-offset-surface transition", color === c && "ring-2 ring-fg")}
+              className={cn(
+                "grid size-9 place-items-center rounded-full ring-offset-2 ring-offset-surface transition",
+                color === c && "ring-2 ring-fg",
+              )}
               style={{ backgroundColor: c }}
             >
               {color === c && <Check className="size-4 text-white" />}
@@ -460,7 +522,9 @@ function StaffForm({ member, onDone }: { member?: StaffMember; onDone: () => voi
                 <input
                   type="checkbox"
                   checked={checked}
-                  onChange={(e) => setServiceIds((ids) => (e.target.checked ? [...ids, s.id] : ids.filter((x) => x !== s.id)))}
+                  onChange={(e) =>
+                    setServiceIds((ids) => (e.target.checked ? [...ids, s.id] : ids.filter((x) => x !== s.id)))
+                  }
                   className="size-4 accent-[var(--primary)]"
                 />
                 <span className="min-w-0 flex-1 truncate">{s.name}</span>

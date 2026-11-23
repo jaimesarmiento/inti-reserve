@@ -70,7 +70,11 @@ export function PorVolverPage() {
                         : "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300",
                     )}
                   >
-                    {s.daysUntilDue < 0 ? `Atrasado ${plural(-s.daysUntilDue)}` : s.daysUntilDue === 0 ? "Le toca hoy" : `En ${plural(s.daysUntilDue)}`}
+                    {s.daysUntilDue < 0
+                      ? `Atrasado ${plural(-s.daysUntilDue)}`
+                      : s.daysUntilDue === 0
+                        ? "Le toca hoy"
+                        : `En ${plural(s.daysUntilDue)}`}
                   </Badge>
                   <a
                     href={whatsappLink(s.customer.phone, text)}

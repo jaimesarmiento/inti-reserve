@@ -92,7 +92,14 @@ interface SlotOptions {
   ignoreNotice?: boolean;
 }
 
-function slotsFor(state: DemoState, staff: StaffMember, service: Service, date: string, now: number, opts: SlotOptions = {}): number[] {
+function slotsFor(
+  state: DemoState,
+  staff: StaffMember,
+  service: Service,
+  date: string,
+  now: number,
+  opts: SlotOptions = {},
+): number[] {
   const { business } = state;
   const busy = [
     ...state.bookings.filter(
@@ -113,7 +120,11 @@ function slotsFor(state: DemoState, staff: StaffMember, service: Service, date: 
   });
 }
 
-function availability(state: DemoState, q: { serviceId: string; date: string; staffId?: string }, opts: SlotOptions = {}): StaffSlots[] {
+function availability(
+  state: DemoState,
+  q: { serviceId: string; date: string; staffId?: string },
+  opts: SlotOptions = {},
+): StaffSlots[] {
   const service = state.services.find((s) => s.id === q.serviceId);
   if (!service) throw new NotFoundError("Servicio no encontrado");
   const now = Date.now();
@@ -220,7 +231,12 @@ export const api = {
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   },
 
-  async getPanelAvailability(q: { serviceId: string; date: string; staffId?: string; excludeBookingId?: string }): Promise<StaffSlots[]> {
+  async getPanelAvailability(q: {
+    serviceId: string;
+    date: string;
+    staffId?: string;
+    excludeBookingId?: string;
+  }): Promise<StaffSlots[]> {
     await latency();
     return availability(load(), q, { ignoreNotice: true, excludeBookingId: q.excludeBookingId });
   },
@@ -238,10 +254,13 @@ export const api = {
     if (!booking) throw new NotFoundError("Reserva no encontrada");
     const service = state.services.find((s) => s.id === booking.serviceId)!;
     const staff = state.staff.find((s) => s.id === to.staffId);
-    if (!staff?.serviceIds.includes(service.id)) throw new NotFoundError("Profesional no disponible para este servicio");
+    if (!staff?.serviceIds.includes(service.id))
+      throw new NotFoundError("Profesional no disponible para este servicio");
     const start = Date.parse(to.startsAt);
     const date = localDateOf(start, state.business.timeZone);
-    if (!slotsFor(state, staff, service, date, Date.now(), { ignoreNotice: true, excludeBookingId: id }).includes(start)) {
+    if (
+      !slotsFor(state, staff, service, date, Date.now(), { ignoreNotice: true, excludeBookingId: id }).includes(start)
+    ) {
       throw new ConflictError("Ese horario ya no está disponible.");
     }
     booking.staffId = staff.id;

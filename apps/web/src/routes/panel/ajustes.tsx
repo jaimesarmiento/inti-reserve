@@ -86,7 +86,9 @@ function SettingsForm({ business }: { business: Business }) {
         actions={
           <>
             {Object.keys(errors).length > 0 && (
-              <span className="self-center text-sm text-red-600 dark:text-red-400">Revisa los campos marcados en rojo.</span>
+              <span className="self-center text-sm text-red-600 dark:text-red-400">
+                Revisa los campos marcados en rojo.
+              </span>
             )}
             {saved && (
               <span className="flex items-center gap-1 self-center text-sm text-emerald-700 dark:text-emerald-300">
@@ -106,7 +108,9 @@ function SettingsForm({ business }: { business: Business }) {
             <Link2 className="size-4" /> Tu enlace de reservas
           </p>
           <p className="mt-1 truncate text-lg font-semibold">{publicUrl.replace(/^https?:\/\//, "")}</p>
-          <p className="mt-1 text-sm text-inverse-muted">Ponlo en tu bio de Instagram, en WhatsApp Business o en un QR del local.</p>
+          <p className="mt-1 text-sm text-inverse-muted">
+            Ponlo en tu bio de Instagram, en WhatsApp Business o en un QR del local.
+          </p>
         </div>
         <div className="flex shrink-0 gap-2">
           <Button
@@ -136,23 +140,47 @@ function SettingsForm({ business }: { business: Business }) {
             <Input value={form.name} onChange={(e) => set("name", e.target.value)} aria-invalid={!!errors.name} />
           </Field>
           <Field label="Descripción" error={errors.description}>
-            <Input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Ej.: Cortes clásicos y modernos en Miraflores" />
+            <Input
+              value={form.description}
+              onChange={(e) => set("description", e.target.value)}
+              placeholder="Ej.: Cortes clásicos y modernos en Miraflores"
+            />
           </Field>
           <Field label="Dirección" error={errors.address}>
-            <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Av. Larco 123, Miraflores" />
+            <Input
+              value={form.address}
+              onChange={(e) => set("address", e.target.value)}
+              placeholder="Av. Larco 123, Miraflores"
+            />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="WhatsApp del negocio" hint="Para que te escriban tras reservar." error={errors.phone}>
-              <Input inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="987 000 111" aria-invalid={!!errors.phone} />
+              <Input
+                inputMode="tel"
+                value={form.phone}
+                onChange={(e) => set("phone", e.target.value)}
+                placeholder="987 000 111"
+                aria-invalid={!!errors.phone}
+              />
             </Field>
             <Field label="Número de Yape" hint="Para adelantos. Verificas el pago tú mismo." error={errors.yapeNumber}>
-              <Input inputMode="tel" value={form.yapeNumber} onChange={(e) => set("yapeNumber", e.target.value)} placeholder="987 000 111" aria-invalid={!!errors.yapeNumber} />
+              <Input
+                inputMode="tel"
+                value={form.yapeNumber}
+                onChange={(e) => set("yapeNumber", e.target.value)}
+                placeholder="987 000 111"
+                aria-invalid={!!errors.yapeNumber}
+              />
             </Field>
           </div>
         </Section>
 
         <div className="space-y-4">
-          <Section icon={<Timer />} title="Reglas de reserva" subtitle="Cómo y cuándo pueden reservar tus clientes en línea.">
+          <Section
+            icon={<Timer />}
+            title="Reglas de reserva"
+            subtitle="Cómo y cuándo pueden reservar tus clientes en línea."
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Anticipación mínima" hint="Evita reservas de último minuto." error={errors.minNoticeMin}>
                 <Select value={form.minNoticeMin} onChange={(e) => set("minNoticeMin", Number(e.target.value))}>
@@ -164,10 +192,22 @@ function SettingsForm({ business }: { business: Business }) {
                 </Select>
               </Field>
               <Field label="Reservar hasta (días)" hint="Qué tan lejos pueden agendar." error={errors.maxAdvanceDays}>
-                <Input type="number" inputMode="numeric" min={1} max={180} value={form.maxAdvanceDays} onChange={(e) => set("maxAdvanceDays", e.target.value)} aria-invalid={!!errors.maxAdvanceDays} />
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={180}
+                  value={form.maxAdvanceDays}
+                  onChange={(e) => set("maxAdvanceDays", e.target.value)}
+                  aria-invalid={!!errors.maxAdvanceDays}
+                />
               </Field>
             </div>
-            <Field label="Mostrar horarios cada" hint="Más corto = más opciones, pero también más huecos sueltos." error={errors.slotStepMin}>
+            <Field
+              label="Mostrar horarios cada"
+              hint="Más corto = más opciones, pero también más huecos sueltos."
+              error={errors.slotStepMin}
+            >
               <Select value={form.slotStepMin} onChange={(e) => set("slotStepMin", Number(e.target.value))}>
                 {SLOT_STEPS.map((s) => (
                   <option key={s} value={s}>
@@ -205,7 +245,17 @@ function SettingsForm({ business }: { business: Business }) {
   );
 }
 
-function Section({ icon, title, subtitle, children }: { icon: ReactNode; title: string; subtitle: string; children: ReactNode }) {
+function Section({
+  icon,
+  title,
+  subtitle,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
   return (
     <Card className="p-5 sm:p-6">
       <CardHeader

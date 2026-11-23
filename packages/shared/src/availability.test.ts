@@ -6,7 +6,13 @@ import type { WeeklyHours } from "./types";
 const TZ = "America/Lima"; // UTC-5, sin horario de verano
 const empty: WeeklyHours = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
 // 2026-11-24 es martes (2)
-const hours: WeeklyHours = { ...empty, 2: [{ start: "09:00", end: "13:00" }, { start: "14:00", end: "16:00" }] };
+const hours: WeeklyHours = {
+  ...empty,
+  2: [
+    { start: "09:00", end: "13:00" },
+    { start: "14:00", end: "16:00" },
+  ],
+};
 const DATE = "2026-11-24";
 const longAgo = Date.parse("2026-01-01T00:00:00Z");
 
@@ -17,9 +23,7 @@ describe("zonedToUtc", () => {
     expect(new Date(zonedToUtc(DATE, 9 * 60, TZ)).toISOString()).toBe("2026-11-24T14:00:00.000Z");
   });
   it("respeta horario de verano (Madrid)", () => {
-    expect(new Date(zonedToUtc("2026-07-01", 10 * 60, "Europe/Madrid")).toISOString()).toBe(
-      "2026-07-01T08:00:00.000Z",
-    );
+    expect(new Date(zonedToUtc("2026-07-01", 10 * 60, "Europe/Madrid")).toISOString()).toBe("2026-07-01T08:00:00.000Z");
   });
 });
 
@@ -28,7 +32,18 @@ describe("computeSlots", () => {
 
   it("genera horarios dentro de cada tramo laboral, sin pasarse del cierre", () => {
     const slots = computeSlots({ ...base, durationMin: 60 });
-    expect(times(slots)).toEqual(["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "14:00", "14:30", "15:00"]);
+    expect(times(slots)).toEqual([
+      "09:00",
+      "09:30",
+      "10:00",
+      "10:30",
+      "11:00",
+      "11:30",
+      "12:00",
+      "14:00",
+      "14:30",
+      "15:00",
+    ]);
   });
 
   it("no ofrece nada en días sin horario", () => {

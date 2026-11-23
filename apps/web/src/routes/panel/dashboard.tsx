@@ -28,16 +28,21 @@ const active = (b: Booking) => b.status !== "cancelled";
 function occupancy(state: DemoState, bookings: Booking[], date: string) {
   const tz = state.business.timeZone;
   const dayStart = zonedToUtc(date, 0, tz);
-  const clip = (s: number, e: number, r: { start: number; end: number }) => Math.max(0, Math.min(e, r.end) - Math.max(s, r.start));
+  const clip = (s: number, e: number, r: { start: number; end: number }) =>
+    Math.max(0, Math.min(e, r.end) - Math.max(s, r.start));
   let work = 0;
   let booked = 0;
   let blocked = 0;
   for (const staff of state.staff) {
-    const ranges = (staff.weeklyHours[weekdayOf(date)] ?? []).map((r) => ({ start: parseHHMM(r.start), end: parseHHMM(r.end) }));
+    const ranges = (staff.weeklyHours[weekdayOf(date)] ?? []).map((r) => ({
+      start: parseHHMM(r.start),
+      end: parseHHMM(r.end),
+    }));
     const toMin = (iso: string) => (Date.parse(iso) - dayStart) / 60_000;
     for (const r of ranges) {
       work += r.end - r.start;
-      for (const t of state.timeOff.filter((t) => t.staffId === staff.id)) blocked += clip(toMin(t.startsAt), toMin(t.endsAt), r);
+      for (const t of state.timeOff.filter((t) => t.staffId === staff.id))
+        blocked += clip(toMin(t.startsAt), toMin(t.endsAt), r);
       for (const b of bookings.filter((b) => b.staffId === staff.id && BLOCKING_STATUSES.includes(b.status)))
         booked += clip(toMin(b.startsAt), toMin(b.endsAt), r);
     }
@@ -65,7 +70,9 @@ export function DashboardPage() {
 
   const dayOf = (b: Booking) => localDateOf(Date.parse(b.startsAt), tz);
   const todays = bookings.filter((b) => dayOf(b) === today && active(b));
-  const upcoming = todays.filter((b) => (b.status === "confirmed" || b.status === "pending_deposit") && Date.parse(b.endsAt) > now);
+  const upcoming = todays.filter(
+    (b) => (b.status === "confirmed" || b.status === "pending_deposit") && Date.parse(b.endsAt) > now,
+  );
   const done = todays.filter((b) => b.status === "completed");
   const expected = todays.filter((b) => b.status !== "no_show").reduce((s, b) => s + b.priceCents, 0);
 
@@ -78,7 +85,11 @@ export function DashboardPage() {
   const weekEnd = addDays(today, 6);
   const week = bookings.filter((b) => dayOf(b) >= today && dayOf(b) <= weekEnd && BLOCKING_STATUSES.includes(b.status));
 
-  const occ = occupancy(state, bookings.filter((b) => dayOf(b) === today), today);
+  const occ = occupancy(
+    state,
+    bookings.filter((b) => dayOf(b) === today),
+    today,
+  );
   const pct = (n: number) => (occ.work ? Math.round((n / occ.work) * 100) : 0);
   const owner = state.staff.find((s) => s.role === "owner");
 
@@ -89,7 +100,12 @@ export function DashboardPage() {
         subtitle={`Así va ${state.business.name} hoy, ${formatDateLong(today, tz).toLowerCase()}.`}
         actions={
           <>
-            <Link to="/$slug" params={{ slug: state.business.slug }} target="_blank" className={buttonVariants({ variant: "outline" })}>
+            <Link
+              to="/$slug"
+              params={{ slug: state.business.slug }}
+              target="_blank"
+              className={buttonVariants({ variant: "outline" })}
+            >
               <ExternalLink /> Página de reservas
             </Link>
             <Button onClick={() => openNewBooking({ date: today })}>
@@ -100,8 +116,18 @@ export function DashboardPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard icon={<CalendarCheck />} label="Citas hoy" value={todays.length} hint={`${done.length} ${done.length === 1 ? "atendida" : "atendidas"} · ${upcoming.length} por venir`} />
-        <StatCard icon={<Wallet />} label="Ingreso estimado" value={formatPEN(expected)} hint="Citas de hoy, sin ausencias" />
+        <StatCard
+          icon={<CalendarCheck />}
+          label="Citas hoy"
+          value={todays.length}
+          hint={`${done.length} ${done.length === 1 ? "atendida" : "atendidas"} · ${upcoming.length} por venir`}
+        />
+        <StatCard
+          icon={<Wallet />}
+          label="Ingreso estimado"
+          value={formatPEN(expected)}
+          hint="Citas de hoy, sin ausencias"
+        />
         <StatCard
           icon={<UserX />}
           label="Ausencias (30 días)"
@@ -145,14 +171,21 @@ export function DashboardPage() {
                 <Seg pct={pct(occ.blocked)} className="bg-stripes border border-dashed border-line text-muted" />
               </div>
               <div className="mt-2 flex gap-1 overflow-hidden text-xs text-muted">
-                <span style={{ width: `${pct(occ.booked)}%` }} className="min-w-fit">Reservado</span>
-                <span style={{ width: `${pct(occ.free)}%` }} className="min-w-fit">Libre</span>
+                <span style={{ width: `${pct(occ.booked)}%` }} className="min-w-fit">
+                  Reservado
+                </span>
+                <span style={{ width: `${pct(occ.free)}%` }} className="min-w-fit">
+                  Libre
+                </span>
                 {occ.blocked > 0 && <span className="min-w-fit">Bloqueado</span>}
               </div>
               <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
                 <Metric label="Horas libres" value={`${Math.floor(occ.free / 60)}h ${occ.free % 60}m`} />
                 <Metric label="Próxima cita" value={upcoming[0] ? formatTime(upcoming[0].startsAt, tz) : "—"} />
-                <Metric label="Adelantos pendientes" value={formatPEN(pendingDeposits.reduce((s, b) => s + b.depositCents, 0))} />
+                <Metric
+                  label="Adelantos pendientes"
+                  value={formatPEN(pendingDeposits.reduce((s, b) => s + b.depositCents, 0))}
+                />
               </div>
             </>
           )}
@@ -164,7 +197,9 @@ export function DashboardPage() {
               <span className="flex items-center gap-2">
                 Adelantos por confirmar
                 {pendingDeposits.length > 0 && (
-                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-accent-fg">{pendingDeposits.length}</span>
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-accent-fg">
+                    {pendingDeposits.length}
+                  </span>
                 )}
               </span>
             }
@@ -223,11 +258,18 @@ export function DashboardPage() {
                 const staff = lookups.staff.get(b.staffId);
                 return (
                   <li key={b.id}>
-                    <button onClick={() => openDetails(b)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-hover">
-                      <span className="w-20 shrink-0 text-sm font-semibold tabular-nums">{formatTime(b.startsAt, tz)}</span>
+                    <button
+                      onClick={() => openDetails(b)}
+                      className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-hover"
+                    >
+                      <span className="w-20 shrink-0 text-sm font-semibold tabular-nums">
+                        {formatTime(b.startsAt, tz)}
+                      </span>
                       <span className="h-8 w-1 shrink-0 rounded-full" style={{ backgroundColor: staff?.color }} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{lookups.customers.get(b.customerId)?.name}</span>
+                        <span className="block truncate text-sm font-medium">
+                          {lookups.customers.get(b.customerId)?.name}
+                        </span>
                         <span className="block truncate text-xs text-muted">
                           {lookups.services.get(b.serviceId)?.name} · {staff?.name}
                         </span>
@@ -244,14 +286,18 @@ export function DashboardPage() {
         <Card tone="inverse" className="flex flex-col justify-between gap-6 p-6">
           <div>
             <p className="text-sm text-inverse-muted">Próximos 7 días</p>
-            <p className="mt-2 text-4xl font-semibold tracking-tight tabular-nums">{formatPEN(week.reduce((s, b) => s + b.priceCents, 0))}</p>
+            <p className="mt-2 text-4xl font-semibold tracking-tight tabular-nums">
+              {formatPEN(week.reduce((s, b) => s + b.priceCents, 0))}
+            </p>
             <p className="mt-1 text-sm text-inverse-muted">en {week.length} citas reservadas</p>
           </div>
           <div className="grid grid-cols-7 items-end gap-1.5">
             {Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((d, i, all) => {
               const n = week.filter((b) => dayOf(b) === d).length;
               const max = Math.max(1, ...all.map((x) => week.filter((b) => dayOf(b) === x).length));
-              const wd = new Intl.DateTimeFormat("es-PE", { weekday: "narrow", timeZone: tz }).format(new Date(`${d}T12:00:00Z`));
+              const wd = new Intl.DateTimeFormat("es-PE", { weekday: "narrow", timeZone: tz }).format(
+                new Date(`${d}T12:00:00Z`),
+              );
               return (
                 <div key={d} className="flex flex-col items-center gap-1.5">
                   <span className="text-xs tabular-nums">{n || ""}</span>

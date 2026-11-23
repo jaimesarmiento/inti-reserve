@@ -20,7 +20,17 @@ export function Card({ className, tone, ...props }: CardProps) {
   return <div className={cn(cardVariants({ tone }), className)} {...props} />;
 }
 
-export function CardHeader({ title, subtitle, action, className }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; className?: string }) {
+export function CardHeader({
+  title,
+  subtitle,
+  action,
+  className,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
   return (
     <div className={cn("flex items-start justify-between gap-3", className)}>
       <div className="min-w-0">

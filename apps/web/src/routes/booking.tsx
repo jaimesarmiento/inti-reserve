@@ -35,7 +35,12 @@ export function BookingPage() {
     queryFn: () => api.getPublicBusiness(slug),
   });
 
-  if (isLoading) return <Shell><p className="py-20 text-center text-muted">Cargando…</p></Shell>;
+  if (isLoading)
+    return (
+      <Shell>
+        <p className="py-20 text-center text-muted">Cargando…</p>
+      </Shell>
+    );
   if (error || !data) {
     return (
       <Shell>
@@ -238,7 +243,11 @@ function TimeStep(props: {
   const { data, isFetching } = useQuery({
     queryKey: ["availability", slug, service.id, staffChoice, date],
     queryFn: () =>
-      api.getAvailability(slug, { serviceId: service.id, date, staffId: staffChoice === ANY ? undefined : staffChoice }),
+      api.getAvailability(slug, {
+        serviceId: service.id,
+        date,
+        staffId: staffChoice === ANY ? undefined : staffChoice,
+      }),
   });
 
   // Con "cualquier profesional", cada horario se asigna al primero libre.
@@ -250,7 +259,13 @@ function TimeStep(props: {
 
   const groups = [
     { label: "Mañana", items: slots.filter((s) => localMinutesOf(Date.parse(s.startsAt), tz) < 12 * 60) },
-    { label: "Tarde", items: slots.filter((s) => { const m = localMinutesOf(Date.parse(s.startsAt), tz); return m >= 720 && m < 1080; }) },
+    {
+      label: "Tarde",
+      items: slots.filter((s) => {
+        const m = localMinutesOf(Date.parse(s.startsAt), tz);
+        return m >= 720 && m < 1080;
+      }),
+    },
     { label: "Noche", items: slots.filter((s) => localMinutesOf(Date.parse(s.startsAt), tz) >= 18 * 60) },
   ].filter((g) => g.items.length > 0);
 
@@ -314,7 +329,17 @@ function TimeStep(props: {
   );
 }
 
-function Summary({ business, service, startsAt, staffName }: { business: PublicBusiness["business"]; service: Service; startsAt: string; staffName: string }) {
+function Summary({
+  business,
+  service,
+  startsAt,
+  staffName,
+}: {
+  business: PublicBusiness["business"];
+  service: Service;
+  startsAt: string;
+  staffName: string;
+}) {
   const tz = business.timeZone;
   return (
     <Card className="divide-y divide-line text-sm">
@@ -386,7 +411,9 @@ function DetailsStep(props: {
     return (
       <Card className="space-y-4 p-6 text-center">
         <p className="font-medium">{conflict}</p>
-        <Button className="w-full" onClick={props.onConflict}>Ver otros horarios</Button>
+        <Button className="w-full" onClick={props.onConflict}>
+          Ver otros horarios
+        </Button>
       </Card>
     );
   }
@@ -426,9 +453,15 @@ function DetailsStep(props: {
         {phoneError && <span className="mt-1 block text-sm text-red-600">{phoneError}</span>}
       </label>
       <label className="flex items-start gap-3 text-sm text-muted">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+          className="mt-0.5 size-4 accent-[var(--primary)]"
+        />
         <span>
-          Acepto que {business.name} me envíe recordatorios y me avise cuando me toque volver. Puedo darme de baja cuando quiera.
+          Acepto que {business.name} me envíe recordatorios y me avise cuando me toque volver. Puedo darme de baja
+          cuando quiera.
         </span>
       </label>
 
@@ -450,7 +483,17 @@ function DetailsStep(props: {
   );
 }
 
-function DoneStep({ business, service, booking, staffName }: { business: PublicBusiness["business"]; service: Service; booking: Booking; staffName: string }) {
+function DoneStep({
+  business,
+  service,
+  booking,
+  staffName,
+}: {
+  business: PublicBusiness["business"];
+  service: Service;
+  booking: Booking;
+  staffName: string;
+}) {
   const needsDeposit = booking.status === "pending_deposit";
   const tz = business.timeZone;
   const message = `Hola, reservé ${service.name} el ${formatDateLong(localDateOf(Date.parse(booking.startsAt), tz), tz)} a las ${formatTime(booking.startsAt, tz)}.${needsDeposit ? " Te envío la captura del adelanto." : ""}`;
@@ -458,7 +501,12 @@ function DoneStep({ business, service, booking, staffName }: { business: PublicB
   return (
     <section className="space-y-5">
       <div className="pt-4 text-center">
-        <div className={cn("mx-auto mb-3 grid size-14 place-items-center rounded-full", needsDeposit ? "bg-amber-100" : "bg-emerald-100")}>
+        <div
+          className={cn(
+            "mx-auto mb-3 grid size-14 place-items-center rounded-full",
+            needsDeposit ? "bg-amber-100" : "bg-emerald-100",
+          )}
+        >
           {needsDeposit ? <Clock className="size-7 text-amber-700" /> : <Check className="size-7 text-emerald-700" />}
         </div>
         <h2 className="text-2xl font-semibold">{needsDeposit ? "¡Casi listo!" : "¡Reserva confirmada!"}</h2>

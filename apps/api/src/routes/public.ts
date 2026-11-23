@@ -59,7 +59,10 @@ publicRoutes.get("/:slug", async (c) => {
   });
 
   const { id, slug, name, description, address, phone, timeZone, maxAdvanceDays, yapeNumber } = business;
-  return c.json({ business: { id, slug, name, description, address, phone, timeZone, maxAdvanceDays, yapeNumber }, ...data });
+  return c.json({
+    business: { id, slug, name, description, address, phone, timeZone, maxAdvanceDays, yapeNumber },
+    ...data,
+  });
 });
 
 publicRoutes.get("/:slug/availability", validate("query", availabilityQuerySchema), async (c) => {

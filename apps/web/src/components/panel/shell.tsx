@@ -100,16 +100,13 @@ function Sidebar() {
       <nav className="space-y-1">
         <p className="px-3 pb-2 text-xs font-medium tracking-wider text-subtle uppercase">Día a día</p>
         {NAV.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            activeOptions={{ exact: item.exact }}
-            className={navLinkClass}
-          >
+          <Link key={item.to} to={item.to} activeOptions={{ exact: item.exact }} className={navLinkClass}>
             <item.icon className="size-5" />
             <span className="flex-1">{item.label}</span>
             {item.badge === "rebook" && rebook > 0 && (
-              <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-[oklch(0.22_0.03_262)]">{rebook}</span>
+              <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-[oklch(0.22_0.03_262)]">
+                {rebook}
+              </span>
             )}
           </Link>
         ))}
@@ -219,7 +216,10 @@ function BottomNav() {
       ))}
       <button
         onClick={() => setMoreOpen(true)}
-        className={cn("flex flex-col items-center gap-1 py-2.5 text-[0.7rem] font-medium", inConfig ? "text-fg" : "text-subtle")}
+        className={cn(
+          "flex flex-col items-center gap-1 py-2.5 text-[0.7rem] font-medium",
+          inConfig ? "text-fg" : "text-subtle",
+        )}
       >
         <span className={cn("grid h-7 w-12 place-items-center rounded-full", inConfig && "bg-accent text-accent-fg")}>
           <Menu className="size-5" />
@@ -259,7 +259,15 @@ function BottomNav() {
 }
 
 /** Encabezado de página: título grande, subtítulo y acciones. */
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+}) {
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between lg:mb-8">
       <div>
