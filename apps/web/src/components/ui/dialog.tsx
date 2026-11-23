@@ -40,13 +40,24 @@ export function Dialog({
     if (!open && el.open) el.close();
   }, [open]);
 
+  // Clic en el fondo para cerrar: atajo solo de mouse. Con teclado se cierra con
+  // Esc (nativo de <dialog>) o con el botón "Cerrar". `closedby="any"` hace lo
+  // mismo de forma nativa en navegadores que ya lo soportan.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onBackdrop = (e: MouseEvent) => {
+      if (e.target === el) el.close();
+    };
+    el.addEventListener("click", onBackdrop);
+    return () => el.removeEventListener("click", onBackdrop);
+  }, []);
+
   return (
     <dialog
       ref={ref}
       onClose={onClose}
-      onClick={(e) => {
-        if (e.target === ref.current) onClose(); // clic en el fondo
-      }}
+      closedby="any"
       className={cn(
         "m-0 max-h-none max-w-none overflow-hidden bg-transparent p-0 text-fg backdrop:bg-transparent",
         side === "center" && "fixed inset-0 m-auto h-fit w-[min(40rem,calc(100vw-1.5rem))]",

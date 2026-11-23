@@ -8,8 +8,9 @@ import {
   type StaffMember,
   type TimeOff,
 } from "@inti-reserve/shared";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { useLookups } from "@/components/panel/panel-context";
+import { useNow } from "@/lib/use-now";
 import { cn, formatTime } from "@/lib/utils";
 
 export interface GridColumn {
@@ -45,15 +46,6 @@ export function visibleHours(staff: StaffMember[]): { startMin: number; endMin: 
       }
   if (start >= end) return { startMin: 9 * 60, endMin: 19 * 60 };
   return { startMin: Math.floor(start / 60) * 60, endMin: Math.ceil(end / 60) * 60 };
-}
-
-function useNow(intervalMs = 60_000) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
 }
 
 /** Asigna carriles a eventos superpuestos para mostrarlos lado a lado. */
@@ -147,25 +139,34 @@ export function TimeGrid({
             const nowMin = col.isToday ? localMinutesOf(now, tz) : -1;
 
             return (
-              <div
-                key={col.key}
-                className="bg-stripes relative cursor-pointer border-l border-line"
-                style={{ height }}
-                onClick={(e) => {
-                  const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-                  const min = Math.floor((hours.startMin + y / PX_PER_MIN) / SNAP_MIN) * SNAP_MIN;
-                  if (!ranges.some((r) => min >= r.start && min < r.end)) return;
-                  onSlotClick(col.staff.id, new Date(zonedToUtc(col.date, min, tz)).toISOString());
-                }}
-              >
-                {/* Horario laboral (lo demás queda a rayas) */}
-                {ranges.map((r) => (
-                  <div
-                    key={r.start}
-                    className="absolute inset-x-0 bg-surface transition-colors hover:bg-soft/60"
-                    style={{ top: top(Math.max(r.start, hours.startMin)), height: (Math.min(r.end, hours.endMin) - Math.max(r.start, hours.startMin)) * PX_PER_MIN }}
-                  />
-                ))}
+              <div key={col.key} className="bg-stripes relative border-l border-line" style={{ height }}>
+                {/*
+                 * Horario laboral (lo demás queda a rayas). Cada tramo es un botón:
+                 * con el mouse se agenda en la hora donde se hace clic; con teclado
+                 * (detail === 0) se propone el inicio del tramo y el formulario
+                 * muestra los horarios libres.
+                 */}
+                {ranges.map((r) => {
+                  const from = Math.max(r.start, hours.startMin);
+                  const to = Math.min(r.end, hours.endMin);
+                  return (
+                    <button
+                      key={r.start}
+                      type="button"
+                      aria-label={`Nueva cita con ${col.staff.name}, ${formatTime(zonedToUtc(col.date, r.start, tz), tz)} a ${formatTime(zonedToUtc(col.date, r.end, tz), tz)}`}
+                      className="absolute inset-x-0 cursor-pointer bg-surface transition-colors hover:bg-soft/60 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                      style={{ top: top(from), height: (to - from) * PX_PER_MIN }}
+                      onClick={(e) => {
+                        let min = r.start;
+                        if (e.detail > 0) {
+                          const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+                          min = Math.floor((from + y / PX_PER_MIN) / SNAP_MIN) * SNAP_MIN;
+                        }
+                        onSlotClick(col.staff.id, new Date(zonedToUtc(col.date, min, tz)).toISOString());
+                      }}
+                    />
+                  );
+                })}
                 {/* Líneas de hora */}
                 {hourMarks.slice(1, -1).map((m) => (
                   <div key={m} className="pointer-events-none absolute inset-x-0 border-t border-line/70" style={{ top: top(m) }} />
@@ -178,7 +179,6 @@ export function TimeGrid({
                   return (
                     <div
                       key={t.id}
-                      onClick={(ev) => ev.stopPropagation()}
                       className="bg-stripes absolute inset-x-1 flex items-start justify-center rounded-xl border border-dashed border-line bg-soft/80 p-2 text-xs font-medium text-muted"
                       style={{ top: top(s) + 1, height: (e - s) * PX_PER_MIN - 2 }}
                     >

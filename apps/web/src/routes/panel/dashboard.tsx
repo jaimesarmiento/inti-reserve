@@ -1,3 +1,4 @@
+import { useNow } from "@/lib/use-now";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -51,7 +52,8 @@ export function DashboardPage() {
   const { openNewBooking, openDetails } = usePanelActions();
   const update = useUpdateBooking();
   const tz = state?.business.timeZone ?? "America/Lima";
-  const today = localDateOf(Date.now(), tz);
+  const now = useNow();
+  const today = localDateOf(now, tz);
 
   const { data: bookings = [] } = useQuery({
     queryKey: ["bookings", addDays(today, -30), addDays(today, 7)],
@@ -63,7 +65,7 @@ export function DashboardPage() {
 
   const dayOf = (b: Booking) => localDateOf(Date.parse(b.startsAt), tz);
   const todays = bookings.filter((b) => dayOf(b) === today && active(b));
-  const upcoming = todays.filter((b) => (b.status === "confirmed" || b.status === "pending_deposit") && Date.parse(b.endsAt) > Date.now());
+  const upcoming = todays.filter((b) => (b.status === "confirmed" || b.status === "pending_deposit") && Date.parse(b.endsAt) > now);
   const done = todays.filter((b) => b.status === "completed");
   const expected = todays.filter((b) => b.status !== "no_show").reduce((s, b) => s + b.priceCents, 0);
 
@@ -72,7 +74,7 @@ export function DashboardPage() {
   const missed = past30.filter((b) => b.status === "no_show").length;
   const noShowRate = attended + missed ? Math.round((missed / (attended + missed)) * 100) : 0;
 
-  const pendingDeposits = bookings.filter((b) => b.status === "pending_deposit" && Date.parse(b.endsAt) > Date.now());
+  const pendingDeposits = bookings.filter((b) => b.status === "pending_deposit" && Date.parse(b.endsAt) > now);
   const weekEnd = addDays(today, 6);
   const week = bookings.filter((b) => dayOf(b) >= today && dayOf(b) <= weekEnd && BLOCKING_STATUSES.includes(b.status));
 

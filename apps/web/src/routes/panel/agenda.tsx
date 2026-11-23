@@ -1,3 +1,4 @@
+import { useNow } from "@/lib/use-now";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { addDays, localDateOf, localTimeOf, parseLocalDate, weekdayOf, type Booking } from "@inti-reserve/shared";
@@ -61,7 +62,8 @@ export function AgendaPage() {
   const [showCancelled, setShowCancelled] = useState(false);
 
   const tz = state?.business.timeZone ?? "America/Lima";
-  const today = localDateOf(Date.now(), tz);
+  const now = useNow();
+  const today = localDateOf(now, tz);
   const view: AgendaView = search.view ?? (mobile ? "day" : "day");
   const date = search.date ?? today;
   const staffList = state?.staff ?? [];

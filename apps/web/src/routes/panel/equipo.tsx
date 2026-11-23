@@ -1,3 +1,4 @@
+import { useNow } from "@/lib/use-now";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   STAFF_ROLES,
@@ -244,7 +245,7 @@ function TimeOffList({ member, timeOff, tz, onAdd }: { member: StaffMember; time
     mutationFn: (id: string) => api.deleteTimeOff(id),
     onSuccess: () => void qc.invalidateQueries(),
   });
-  const now = Date.now();
+  const now = useNow();
   const upcoming = timeOff.filter((t) => Date.parse(t.endsAt) > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
   return (
@@ -298,7 +299,8 @@ function TimeOffList({ member, timeOff, tz, onAdd }: { member: StaffMember; time
 
 function TimeOffForm({ member, tz, onDone }: { member: StaffMember; tz: string; onDone: () => void }) {
   const qc = useQueryClient();
-  const today = localDateOf(Date.now(), tz);
+  const now = useNow();
+  const today = localDateOf(now, tz);
   const [date, setDate] = useState(addDays(today, 1));
   const [fullDay, setFullDay] = useState(true);
   const [from, setFrom] = useState("13:00");

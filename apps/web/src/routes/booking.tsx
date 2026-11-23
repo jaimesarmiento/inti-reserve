@@ -1,3 +1,4 @@
+import { useNow } from "@/lib/use-now";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import {
@@ -229,7 +230,8 @@ function TimeStep(props: {
 }) {
   const { slug, business, service, staffChoice } = props;
   const tz = business.timeZone;
-  const today = localDateOf(Date.now(), tz);
+  const now = useNow();
+  const today = localDateOf(now, tz);
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(today, i)), [today]);
   const date = props.date ?? today;
 

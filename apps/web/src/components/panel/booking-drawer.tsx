@@ -1,3 +1,4 @@
+import { useNow } from "@/lib/use-now";
 import { formatPEN, localDateOf } from "@inti-reserve/shared";
 import { CalendarClock, Check, MessageCircle, UserX, Wallet, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -23,6 +24,7 @@ export function BookingDrawer({ bookingId, onClose }: { bookingId: string | null
 function DrawerBody({ bookingId, onClose, lookups }: { bookingId: string; onClose: () => void; lookups: ReturnType<typeof useLookups> }) {
   const { data: state } = usePanelData();
   const update = useUpdateBooking();
+  const now = useNow();
   const { openReschedule } = usePanelActions();
   const booking = state!.bookings.find((b) => b.id === bookingId)!;
   const tz = state!.business.timeZone;
@@ -34,7 +36,7 @@ function DrawerBody({ bookingId, onClose, lookups }: { bookingId: string; onClos
   const visits = history.filter((b) => b.status === "completed").length;
   const noShows = history.filter((b) => b.status === "no_show").length;
   const open = booking.status === "confirmed" || booking.status === "pending_deposit";
-  const started = Date.parse(booking.startsAt) <= Date.now();
+  const started = Date.parse(booking.startsAt) <= now;
   const busy = update.isPending;
   const act = (patch: Parameters<typeof update.mutate>[0]) => update.mutate(patch);
 
