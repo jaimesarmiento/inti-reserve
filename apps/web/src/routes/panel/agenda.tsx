@@ -1,3 +1,4 @@
+import { useNow } from "@/lib/use-now";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { addDays, localDateOf, localTimeOf, parseLocalDate, weekdayOf, type Booking } from "@inti-reserve/shared";
@@ -61,7 +62,8 @@ export function AgendaPage() {
   const [showCancelled, setShowCancelled] = useState(false);
 
   const tz = state?.business.timeZone ?? "America/Lima";
-  const today = localDateOf(Date.now(), tz);
+  const now = useNow();
+  const today = localDateOf(now, tz);
   const view: AgendaView = search.view ?? (mobile ? "day" : "day");
   const date = search.date ?? today;
   const staffList = state?.staff ?? [];
@@ -69,7 +71,9 @@ export function AgendaPage() {
 
   // En Día: escritorio muestra todo el equipo; celular, un profesional a la vez.
   const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const dayStaff = mobile ? staffList.filter((s) => s.id === selectedStaff) : staffList.filter((s) => !hidden.has(s.id));
+  const dayStaff = mobile
+    ? staffList.filter((s) => s.id === selectedStaff)
+    : staffList.filter((s) => !hidden.has(s.id));
 
   const range = useMemo(() => {
     if (view === "day") return { from: date, to: date };
@@ -115,12 +119,19 @@ export function AgendaPage() {
   const hours = visibleHours(staffList);
 
   const dayHeader = (d: string) => {
-    const wd = new Intl.DateTimeFormat("es-PE", { weekday: "short", timeZone: tz }).format(new Date(`${d}T12:00:00Z`)).replace(".", "");
+    const wd = new Intl.DateTimeFormat("es-PE", { weekday: "short", timeZone: tz })
+      .format(new Date(`${d}T12:00:00Z`))
+      .replace(".", "");
     const isToday = d === today;
     return (
       <div className="flex flex-col items-center gap-1">
         <span className="text-xs text-muted capitalize">{wd}</span>
-        <span className={cn("grid size-9 place-items-center rounded-full text-lg font-semibold", isToday && "bg-primary text-primary-fg")}>
+        <span
+          className={cn(
+            "grid size-9 place-items-center rounded-full text-lg font-semibold",
+            isToday && "bg-primary text-primary-fg",
+          )}
+        >
           {parseLocalDate(d).day}
         </span>
       </div>
@@ -140,7 +151,9 @@ export function AgendaPage() {
           <div className="text-left">
             <p className="text-sm font-semibold">{s.name}</p>
             <p className="text-xs text-muted">
-              {((n) => `${n} ${n === 1 ? "cita" : "citas"}`)(bookings.filter((b) => b.staffId === s.id && b.status !== "cancelled").length)}
+              {((n) => `${n} ${n === 1 ? "cita" : "citas"}`)(
+                bookings.filter((b) => b.staffId === s.id && b.status !== "cancelled").length,
+              )}
             </p>
           </div>
         </div>
@@ -163,7 +176,9 @@ export function AgendaPage() {
         title="Agenda"
         subtitle="Citas, descansos y horarios libres de tu equipo."
         actions={
-          <Button onClick={() => openNewBooking({ date, staffId: view === "week" || mobile ? selectedStaff : undefined })}>
+          <Button
+            onClick={() => openNewBooking({ date, staffId: view === "week" || mobile ? selectedStaff : undefined })}
+          >
             <Plus /> Nueva cita
           </Button>
         }
@@ -182,7 +197,14 @@ export function AgendaPage() {
             <Button variant="outline" size="icon" aria-label="Siguiente" onClick={() => step(1)}>
               <ChevronRight />
             </Button>
-            <h2 className={cn("ml-2 truncate text-lg font-semibold tracking-tight sm:text-2xl", isFetching && "opacity-60")}>{title}</h2>
+            <h2
+              className={cn(
+                "ml-2 truncate text-lg font-semibold tracking-tight sm:text-2xl",
+                isFetching && "opacity-60",
+              )}
+            >
+              {title}
+            </h2>
           </div>
           <Segmented value={view} onChange={(v) => set({ view: v })} options={VIEWS} className="self-start" />
         </div>
@@ -219,7 +241,15 @@ export function AgendaPage() {
             {LEGEND.map((s) => (
               <span key={s} className="flex items-center gap-1.5">
                 <span className={cn("size-3 rounded border", EVENT_STYLE[s])} />
-                {{ confirmed: "Confirmada", pending_deposit: "Espera adelanto", completed: "Atendida", no_show: "No asistió", cancelled: "" }[s]}
+                {
+                  {
+                    confirmed: "Confirmada",
+                    pending_deposit: "Espera adelanto",
+                    completed: "Atendida",
+                    no_show: "No asistió",
+                    cancelled: "",
+                  }[s]
+                }
               </span>
             ))}
           </div>
@@ -253,7 +283,15 @@ export function AgendaPage() {
         )}
 
         {view === "list" && (
-          <ListView from={range.from} to={range.to} tz={tz} today={today} bookings={bookings} lookups={lookups} onOpen={openDetails} />
+          <ListView
+            from={range.from}
+            to={range.to}
+            tz={tz}
+            today={today}
+            bookings={bookings}
+            lookups={lookups}
+            onOpen={openDetails}
+          />
         )}
       </Card>
     </div>
@@ -306,13 +344,22 @@ function MonthView({
                 inMonth ? "border-line bg-surface" : "border-transparent bg-soft/60 text-subtle",
               )}
             >
-              <span className={cn("grid size-7 place-items-center rounded-full text-sm font-medium", d === today && "bg-primary text-primary-fg")}>
+              <span
+                className={cn(
+                  "grid size-7 place-items-center rounded-full text-sm font-medium",
+                  d === today && "bg-primary text-primary-fg",
+                )}
+              >
                 {parseLocalDate(d).day}
               </span>
               {/* Celular: puntos; escritorio: primeras citas */}
               <span className="flex flex-wrap gap-0.5 sm:hidden">
                 {items.slice(0, 4).map((b) => (
-                  <span key={b.id} className="size-1.5 rounded-full" style={{ backgroundColor: lookups.staff.get(b.staffId)?.color }} />
+                  <span
+                    key={b.id}
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: lookups.staff.get(b.staffId)?.color }}
+                  />
                 ))}
               </span>
               <span className="hidden w-full min-w-0 space-y-1 sm:block">
@@ -322,9 +369,14 @@ function MonthView({
                     title={`${localTimeOf(Date.parse(b.startsAt), tz)} · ${lookups.customers.get(b.customerId)?.name}`}
                     className="flex min-w-0 items-center gap-1 rounded-full bg-soft px-1.5 py-0.5 text-[0.7rem] lg:gap-1.5 lg:px-2 lg:text-xs"
                   >
-                    <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: lookups.staff.get(b.staffId)?.color }} />
+                    <span
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: lookups.staff.get(b.staffId)?.color }}
+                    />
                     {/* 24 h: más corto y sin ambigüedad a.m./p.m. */}
-                    <span className="hidden shrink-0 tabular-nums @[7.5rem]:inline">{localTimeOf(Date.parse(b.startsAt), tz)}</span>
+                    <span className="hidden shrink-0 tabular-nums @[7.5rem]:inline">
+                      {localTimeOf(Date.parse(b.startsAt), tz)}
+                    </span>
                     <span className="min-w-0 truncate">{lookups.customers.get(b.customerId)?.name.split(" ")[0]}</span>
                   </span>
                 ))}
@@ -375,11 +427,17 @@ function ListView({
             {items.map((b) => {
               const staff = lookups.staff.get(b.staffId);
               return (
-                <button key={b.id} onClick={() => onOpen(b)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-hover">
+                <button
+                  key={b.id}
+                  onClick={() => onOpen(b)}
+                  className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-hover"
+                >
                   <span className="w-20 shrink-0 text-sm font-semibold tabular-nums">{formatTime(b.startsAt, tz)}</span>
                   <span className="h-8 w-1 shrink-0 rounded-full" style={{ backgroundColor: staff?.color }} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{lookups.customers.get(b.customerId)?.name}</span>
+                    <span className="block truncate text-sm font-medium">
+                      {lookups.customers.get(b.customerId)?.name}
+                    </span>
                     <span className="block truncate text-xs text-muted">
                       {lookups.services.get(b.serviceId)?.name} · {staff?.name}
                     </span>

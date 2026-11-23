@@ -23,7 +23,8 @@ export function useLookups(state: DemoState | undefined) {
 export function useUpdateBooking() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...patch }: { id: string; status?: BookingStatus; depositPaid?: boolean }) => api.updateBooking(id, patch),
+    mutationFn: ({ id, ...patch }: { id: string; status?: BookingStatus; depositPaid?: boolean }) =>
+      api.updateBooking(id, patch),
     onSuccess: () => void qc.invalidateQueries(),
   });
 }

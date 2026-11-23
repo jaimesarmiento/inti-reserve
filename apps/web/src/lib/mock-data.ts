@@ -51,20 +51,78 @@ export function createDemoState(now = Date.now()): DemoState {
   };
 
   const services: Service[] = [
-    { id: "svc-corte", name: "Corte clásico", description: "Tijera o máquina, lavado incluido", durationMin: 45, priceCents: 3000, depositCents: 0, rebookAfterDays: 21, active: true },
-    { id: "svc-combo", name: "Corte + barba", description: "Corte completo y perfilado con toalla caliente", durationMin: 60, priceCents: 4500, depositCents: 1000, rebookAfterDays: 21, active: true },
-    { id: "svc-barba", name: "Perfilado de barba", description: "Navaja y aceites", durationMin: 30, priceCents: 2000, depositCents: 0, rebookAfterDays: 14, active: true },
-    { id: "svc-tinte", name: "Tinte / decoloración", description: "Incluye diagnóstico previo", durationMin: 120, priceCents: 12000, depositCents: 3000, rebookAfterDays: 45, active: true },
+    {
+      id: "svc-corte",
+      name: "Corte clásico",
+      description: "Tijera o máquina, lavado incluido",
+      durationMin: 45,
+      priceCents: 3000,
+      depositCents: 0,
+      rebookAfterDays: 21,
+      active: true,
+    },
+    {
+      id: "svc-combo",
+      name: "Corte + barba",
+      description: "Corte completo y perfilado con toalla caliente",
+      durationMin: 60,
+      priceCents: 4500,
+      depositCents: 1000,
+      rebookAfterDays: 21,
+      active: true,
+    },
+    {
+      id: "svc-barba",
+      name: "Perfilado de barba",
+      description: "Navaja y aceites",
+      durationMin: 30,
+      priceCents: 2000,
+      depositCents: 0,
+      rebookAfterDays: 14,
+      active: true,
+    },
+    {
+      id: "svc-tinte",
+      name: "Tinte / decoloración",
+      description: "Incluye diagnóstico previo",
+      durationMin: 120,
+      priceCents: 12000,
+      depositCents: 3000,
+      rebookAfterDays: 45,
+      active: true,
+    },
   ];
 
   const staff: StaffMember[] = [
-    { id: "stf-carlos", name: "Carlos", role: "owner", color: "#f59e0b", serviceIds: ["svc-corte", "svc-combo", "svc-barba", "svc-tinte"], weeklyHours: splitShift() },
-    { id: "stf-diego", name: "Diego", role: "staff", color: "#0ea5e9", serviceIds: ["svc-corte", "svc-combo", "svc-barba"], weeklyHours: splitShift() },
+    {
+      id: "stf-carlos",
+      name: "Carlos",
+      role: "owner",
+      color: "#f59e0b",
+      serviceIds: ["svc-corte", "svc-combo", "svc-barba", "svc-tinte"],
+      weeklyHours: splitShift(),
+    },
+    {
+      id: "stf-diego",
+      name: "Diego",
+      role: "staff",
+      color: "#0ea5e9",
+      serviceIds: ["svc-corte", "svc-combo", "svc-barba"],
+      weeklyHours: splitShift(),
+    },
   ];
 
   const names = [
-    "Luis Quispe", "Andrés Mamani", "Jorge Flores", "Renzo Huamán", "Miguel Rojas", "Bruno Chávez",
-    "Piero Torres", "Kevin Vargas", "Álvaro Ramos", "Sebastián Díaz",
+    "Luis Quispe",
+    "Andrés Mamani",
+    "Jorge Flores",
+    "Renzo Huamán",
+    "Miguel Rojas",
+    "Bruno Chávez",
+    "Piero Torres",
+    "Kevin Vargas",
+    "Álvaro Ramos",
+    "Sebastián Díaz",
   ];
   const customers: Customer[] = names.map((name, i) => ({
     id: `cus-${i + 1}`,
@@ -76,7 +134,15 @@ export function createDemoState(now = Date.now()): DemoState {
   const today = localDateOf(now, TZ);
   const bookings: Booking[] = [];
   let seq = 1;
-  const add = (customerIdx: number, serviceId: string, staffId: string, dayOffset: number, time: string, status: Booking["status"], depositPaid = false) => {
+  const add = (
+    customerIdx: number,
+    serviceId: string,
+    staffId: string,
+    dayOffset: number,
+    time: string,
+    status: Booking["status"],
+    depositPaid = false,
+  ) => {
     const service = services.find((s) => s.id === serviceId)!;
     const [h, m] = time.split(":").map(Number) as [number, number];
     const start = zonedToUtc(addDays(today, dayOffset), h * 60 + m, TZ);

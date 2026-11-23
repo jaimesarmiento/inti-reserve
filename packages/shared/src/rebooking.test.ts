@@ -38,7 +38,13 @@ const now = Date.parse("2026-11-23T15:00:00Z"); // 23 nov, 10:00 en Lima
 
 describe("rebookSuggestions", () => {
   it("sugiere a quien ya cumplió el intervalo y excluye casos no aplicables", () => {
-    const customers = [customer("atrasado"), customer("pronto"), customer("lejano"), customer("sin-permiso", false), customer("con-cita")];
+    const customers = [
+      customer("atrasado"),
+      customer("pronto"),
+      customer("lejano"),
+      customer("sin-permiso", false),
+      customer("con-cita"),
+    ];
     const bookings = [
       booking("atrasado", "2026-10-20T15:00:00Z", "completed"), // vence 10 nov
       booking("pronto", "2026-11-05T15:00:00Z", "completed"), // vence 26 nov

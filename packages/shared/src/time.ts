@@ -109,9 +109,7 @@ export function addDays(date: string, days: number): string {
 export function daysBetween(a: string, b: string): number {
   const pa = parseLocalDate(a);
   const pb = parseLocalDate(b);
-  return Math.round(
-    (Date.UTC(pb.year, pb.month - 1, pb.day) - Date.UTC(pa.year, pa.month - 1, pa.day)) / 86_400_000,
-  );
+  return Math.round((Date.UTC(pb.year, pb.month - 1, pb.day) - Date.UTC(pa.year, pa.month - 1, pa.day)) / 86_400_000);
 }
 
 function pad(n: number): string {

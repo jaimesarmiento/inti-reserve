@@ -10,7 +10,9 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function formatDateLong(date: string, timeZone: string): string {
   // Mediodía UTC evita que el día "salte" al formatear en otra zona.
   const d = new Date(`${date}T12:00:00Z`);
-  return capitalize(new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone }).format(d));
+  return capitalize(
+    new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone }).format(d),
+  );
 }
 
 export function formatDateShort(date: string, timeZone: string): { weekday: string; day: string } {

@@ -31,7 +31,10 @@ import { BOOKING_STATUSES, STAFF_ROLES } from "@inti-reserve/shared";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
-const businessId = () => uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" });
+const businessId = () =>
+  uuid("business_id")
+    .notNull()
+    .references(() => businesses.id, { onDelete: "cascade" });
 
 export const bookingStatus = pgEnum("booking_status", BOOKING_STATUSES);
 export const staffRole = pgEnum("staff_role", STAFF_ROLES);
@@ -97,7 +100,9 @@ export const staffServices = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.staffId, t.serviceId] }),
-    foreignKey({ columns: [t.businessId, t.staffId], foreignColumns: [staff.businessId, staff.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.businessId, t.staffId], foreignColumns: [staff.businessId, staff.id] }).onDelete(
+      "cascade",
+    ),
     foreignKey({ columns: [t.businessId, t.serviceId], foreignColumns: [services.businessId, services.id] }).onDelete(
       "cascade",
     ),
@@ -116,7 +121,9 @@ export const workingHours = pgTable(
     endMin: smallint("end_min").notNull(),
   },
   (t) => [
-    foreignKey({ columns: [t.businessId, t.staffId], foreignColumns: [staff.businessId, staff.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.businessId, t.staffId], foreignColumns: [staff.businessId, staff.id] }).onDelete(
+      "cascade",
+    ),
     check("working_hours_weekday", sql`${t.weekday} between 0 and 6`),
     check("working_hours_range", sql`${t.startMin} >= 0 and ${t.endMin} <= 1440 and ${t.startMin} < ${t.endMin}`),
     index("working_hours_staff_idx").on(t.staffId, t.weekday),
@@ -135,7 +142,9 @@ export const timeOff = pgTable(
     reason: text("reason"),
   },
   (t) => [
-    foreignKey({ columns: [t.businessId, t.staffId], foreignColumns: [staff.businessId, staff.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.businessId, t.staffId], foreignColumns: [staff.businessId, staff.id] }).onDelete(
+      "cascade",
+    ),
     check("time_off_range", sql`${t.startsAt} < ${t.endsAt}`),
     index("time_off_staff_idx").on(t.staffId, t.startsAt),
   ],

@@ -27,10 +27,12 @@ export function applyTheme() {
   const root = document.documentElement;
   root.classList.toggle("dark", snapshot.mode === "dark");
   root.dataset.palette = snapshot.palette;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute(
-    "content",
-    snapshot.mode === "dark" ? "#16191f" : snapshot.palette === "teal" ? "#0f766e" : "#f59e0b",
-  );
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute(
+      "content",
+      snapshot.mode === "dark" ? "#16191f" : snapshot.palette === "teal" ? "#0f766e" : "#f59e0b",
+    );
   listeners.forEach((l) => l());
 }
 

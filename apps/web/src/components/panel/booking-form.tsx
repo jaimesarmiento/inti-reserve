@@ -1,7 +1,8 @@
+import { useNow } from "@/lib/use-now";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatPEN, localDateOf, peruMobileSchema, type Booking } from "@inti-reserve/shared";
 import { CalendarClock, UserCheck } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -10,8 +11,7 @@ import { formatDateLong, formatTime } from "@/lib/utils";
 import { useLookups, usePanelData } from "./panel-context";
 
 export type BookingFormIntent =
-  | { kind: "new"; date?: string; staffId?: string; startsAt?: string }
-  | { kind: "reschedule"; booking: Booking };
+  { kind: "new"; date?: string; staffId?: string; startsAt?: string } | { kind: "reschedule"; booking: Booking };
 
 /** Diálogo para registrar una cita desde el panel o reprogramar una existente. */
 export function BookingForm({ intent, onClose }: { intent: BookingFormIntent | null; onClose: () => void }) {
@@ -37,14 +37,17 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
   const { data: state } = usePanelData();
   const lookups = useLookups(state);
   const tz = state?.business.timeZone ?? "America/Lima";
-  const today = localDateOf(Date.now(), tz);
+  const now = useNow();
+  const today = localDateOf(now, tz);
   const editing = intent.kind === "reschedule" ? intent.booking : undefined;
 
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [consent, setConsent] = useState(false);
   const [serviceId, setServiceId] = useState(editing?.serviceId ?? state?.services[0]?.id ?? "");
-  const [staffId, setStaffId] = useState(editing?.staffId ?? (intent.kind === "new" ? intent.staffId : undefined) ?? "");
+  const [pickedStaffId, setStaffId] = useState(
+    editing?.staffId ?? (intent.kind === "new" ? intent.staffId : undefined) ?? "",
+  );
   const [date, setDate] = useState(
     editing
       ? localDateOf(Date.parse(editing.startsAt), tz)
@@ -58,23 +61,25 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
   const service = lookups.services.get(serviceId);
   const staffOptions = state?.staff.filter((s) => s.serviceIds.includes(serviceId)) ?? [];
 
-  // Si el profesional elegido no hace este servicio, se toma el primero que sí.
-  useEffect(() => {
-    if (staffOptions.length && !staffOptions.some((s) => s.id === staffId)) setStaffId(staffOptions[0]!.id);
-  }, [serviceId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Si el profesional elegido no hace este servicio, se usa el primero que sí.
+  // Se deriva en el render (no con un efecto) para evitar un render intermedio inválido.
+  const staffId = staffOptions.some((s) => s.id === pickedStaffId) ? pickedStaffId : (staffOptions[0]?.id ?? "");
 
-  // Cliente existente por celular.
+  // Cliente existente por celular: se reconoce al escribir, en el propio manejador del evento.
   const parsedPhone = peruMobileSchema.safeParse(phone);
-  const existing = useMemo(
-    () => (parsedPhone.success ? state?.customers.find((c) => c.phone === parsedPhone.data) : undefined),
-    [parsedPhone.success, parsedPhone.data, state],
-  );
-  useEffect(() => {
-    if (existing) {
-      setName(existing.name);
-      setConsent(existing.marketingConsent);
+  const findCustomer = (value: string) => {
+    const p = peruMobileSchema.safeParse(value);
+    return p.success ? state?.customers.find((c) => c.phone === p.data) : undefined;
+  };
+  const existing = findCustomer(phone);
+  const onPhoneChange = (value: string) => {
+    setPhone(value);
+    const match = findCustomer(value);
+    if (match) {
+      setName(match.name);
+      setConsent(match.marketingConsent);
     }
-  }, [existing]);
+  };
 
   const { data: slotData, isFetching } = useQuery({
     queryKey: ["panel-availability", serviceId, staffId, date, editing?.id],
@@ -133,10 +138,22 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
             hint={existing ? undefined : "Si ya es cliente, lo reconocemos."}
             error={phone.length >= 9 && !parsedPhone.success ? "Celular inválido" : undefined}
           >
-            <Input inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="987 654 321" data-autofocus />
+            <Input
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => onPhoneChange(e.target.value)}
+              placeholder="987 654 321"
+              data-autofocus
+            />
           </Field>
           <Field label="Nombre" required>
-            <Input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} placeholder="Nombre del cliente" />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              minLength={2}
+              placeholder="Nombre del cliente"
+            />
           </Field>
           {existing && (
             <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:col-span-2 dark:bg-emerald-400/10 dark:text-emerald-300">
@@ -208,14 +225,20 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
 
       {!editing && (
         <label className="flex items-start gap-3 text-sm text-muted">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="mt-0.5 size-4 accent-[var(--primary)]"
+          />
           El cliente aceptó recibir recordatorios y avisos de nueva visita por WhatsApp.
         </label>
       )}
 
       {service && service.depositCents > 0 && !editing && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
-          Requiere adelanto de {formatPEN(service.depositCents)}. La cita quedará en «Espera adelanto» hasta que lo marques como recibido.
+          Requiere adelanto de {formatPEN(service.depositCents)}. La cita quedará en «Espera adelanto» hasta que lo
+          marques como recibido.
         </p>
       )}
 

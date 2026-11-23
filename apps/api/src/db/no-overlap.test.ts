@@ -26,7 +26,10 @@ describe.skipIf(!process.env.DATABASE_URL)("exclusion constraint de reservas", (
           .insert(services)
           .values({ businessId: bId, name: "Corte", durationMin: 60, priceCents: 3000 })
           .returning();
-        const [cu] = await tx.insert(customers).values({ businessId: bId, name: "Luis", phone: "+51987654321" }).returning();
+        const [cu] = await tx
+          .insert(customers)
+          .values({ businessId: bId, name: "Luis", phone: "+51987654321" })
+          .returning();
         return { staffId: st!.id, serviceId: sv!.id, customerId: cu!.id };
       });
 

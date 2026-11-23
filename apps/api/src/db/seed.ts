@@ -32,7 +32,14 @@ async function main() {
       .insert(services)
       .values([
         { businessId, name: "Corte clásico", durationMin: 45, priceCents: 3000, rebookAfterDays: 21 },
-        { businessId, name: "Corte + barba", durationMin: 60, priceCents: 4500, depositCents: 1000, rebookAfterDays: 21 },
+        {
+          businessId,
+          name: "Corte + barba",
+          durationMin: 60,
+          priceCents: 4500,
+          depositCents: 1000,
+          rebookAfterDays: 21,
+        },
         { businessId, name: "Perfilado de barba", durationMin: 30, priceCents: 2000, rebookAfterDays: 14 },
       ])
       .returning();
