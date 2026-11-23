@@ -16,12 +16,27 @@
     "db:up": "docker compose up -d db",
     "db:migrate": "pnpm --filter @inti-reserve/api db:migrate",
     "db:setup": "psql -U postgres -h localhost -f scripts/db-setup.sql",
-    "deploy:web": "pnpm --filter @inti-reserve/web build && wrangler pages deploy apps/web/dist --project-name inti-reserve --branch main"
+    "deploy:web": "pnpm --filter @inti-reserve/web build && wrangler pages deploy apps/web/dist --project-name inti-reserve --branch main",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.6",
-    "typescript": "^7.0.2",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
     "vitest": "^5.1.1",
     "wrangler": "^4.166.0"
-  }
+  },
+  "type": "module"
 }

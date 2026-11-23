@@ -4,3 +4,5 @@ packages:
 
 allowBuilds:
   esbuild: true
+  # wrangler: solo se usa para publicar en Cloudflare Pages; no necesita compilar workerd.
+  workerd: false
