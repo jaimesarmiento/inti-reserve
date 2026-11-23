@@ -37,11 +37,12 @@ Prototipo navegable + núcleo técnico. El frontend funciona hoy con **datos sim
 Requisitos: Node 22+ y pnpm (`npm i -g pnpm`).
 
 ```powershell
-pnpm install
+pnpm install      # también instala los hooks de Git
 pnpm dev:web      # prototipo en http://localhost:5173
-pnpm test         # tests de todos los paquetes
-pnpm typecheck
+pnpm check        # formato, lint, tipos y tests (lo mismo que la CI)
 ```
+
+Convenciones de ramas, commits, tests y accesibilidad: ver [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Base de datos (para la API)
 
