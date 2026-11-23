@@ -1,5 +1,14 @@
 import {
   BLOCKING_STATUSES,
+  businessSettingsSchema,
+  serviceInputSchema,
+  staffInputSchema,
+  timeOffInputSchema,
+  type BusinessSettingsInput,
+  type ServiceInput,
+  type StaffInput,
+  type TimeOff,
+  type TimeOffInput,
   addDays,
   computeSlots,
   createBookingSchema,
@@ -50,7 +59,7 @@ export interface CustomerSummary extends Customer {
 export class ConflictError extends Error {}
 export class NotFoundError extends Error {}
 
-const STORAGE_KEY = "inti-reserve:demo:v3";
+const STORAGE_KEY = "inti-reserve:demo:v4";
 const latency = () => new Promise((r) => setTimeout(r, 120 + Math.random() * 180));
 
 function load(): DemoState {
@@ -170,7 +179,8 @@ export const api = {
     const business = requireBusiness(state, slug);
     return {
       business,
-      services: state.services.filter((s) => s.active),
+      // Solo servicios visibles y que al menos un profesional realiza (si no, el cliente no tendría horarios).
+      services: state.services.filter((s) => s.active && state.staff.some((st) => st.serviceIds.includes(s.id))),
       staff: state.staff.map(({ id, name, color, serviceIds }) => ({ id, name, color, serviceIds })),
     };
   },
@@ -287,6 +297,74 @@ export const api = {
         };
       })
       .sort((a, b) => (b.lastVisit ?? "").localeCompare(a.lastVisit ?? ""));
+  },
+
+  // ---- Configuración del negocio ----
+
+  async updateBusiness(input: BusinessSettingsInput): Promise<Business> {
+    await latency();
+    const data = businessSettingsSchema.parse(input);
+    const state = load();
+    state.business = { ...state.business, ...data };
+    save(state);
+    return state.business;
+  },
+
+  async saveService(id: string | undefined, input: ServiceInput): Promise<Service> {
+    await latency();
+    const data = serviceInputSchema.parse(input);
+    const state = load();
+    let service = id ? state.services.find((s) => s.id === id) : undefined;
+    if (id && !service) throw new NotFoundError("Servicio no encontrado");
+    if (service) {
+      // Las citas ya reservadas conservan su precio y duración (quedaron congelados al reservar).
+      Object.assign(service, data, { rebookAfterDays: data.rebookAfterDays });
+    } else {
+      service = { id: `svc-${crypto.randomUUID()}`, ...data };
+      state.services.push(service);
+    }
+    save(state);
+    return service;
+  },
+
+  async saveStaff(id: string | undefined, input: StaffInput): Promise<StaffMember> {
+    await latency();
+    const data = staffInputSchema.parse(input);
+    const state = load();
+    let member = id ? state.staff.find((s) => s.id === id) : undefined;
+    if (id && !member) throw new NotFoundError("Profesional no encontrado");
+    if (member) Object.assign(member, data);
+    else {
+      member = { id: `stf-${crypto.randomUUID()}`, ...data };
+      state.staff.push(member);
+    }
+    save(state);
+    return member;
+  },
+
+  async addTimeOff(input: TimeOffInput): Promise<{ timeOff: TimeOff; conflicts: number }> {
+    await latency();
+    const data = timeOffInputSchema.parse(input);
+    const state = load();
+    const timeOff: TimeOff = { id: `off-${crypto.randomUUID()}`, ...data };
+    state.timeOff.push(timeOff);
+    save(state);
+    // Citas activas que caen dentro del descanso: el negocio debe reprogramarlas.
+    const conflicts = state.bookings.filter(
+      (b) =>
+        b.staffId === data.staffId &&
+        (b.status === "confirmed" || b.status === "pending_deposit") &&
+        Date.parse(b.startsAt) < Date.parse(data.endsAt) &&
+        Date.parse(b.endsAt) > Date.parse(data.startsAt),
+    ).length;
+    return { timeOff, conflicts };
+  },
+
+  async deleteTimeOff(id: string): Promise<void> {
+    await latency();
+    const state = load();
+    state.timeOff = state.timeOff.filter((t) => t.id !== id);
+    save(state);
   },
 
   resetDemo() {

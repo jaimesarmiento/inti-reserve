@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { addDays, localDateOf, parseLocalDate, weekdayOf, type Booking } from "@inti-reserve/shared";
+import { addDays, localDateOf, localTimeOf, parseLocalDate, weekdayOf, type Booking } from "@inti-reserve/shared";
 import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, Columns3, List, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EVENT_STYLE, TimeGrid, visibleHours, type GridColumn } from "@/components/agenda/time-grid";
@@ -302,7 +302,7 @@ function MonthView({
               key={d}
               onClick={() => onPickDay(d)}
               className={cn(
-                "flex min-h-16 flex-col gap-1 rounded-2xl border p-1.5 text-left transition hover:border-primary sm:min-h-28 sm:p-2.5",
+                "@container flex min-h-16 min-w-0 flex-col gap-1 rounded-2xl border p-1.5 text-left transition hover:border-primary sm:min-h-28 sm:p-2.5",
                 inMonth ? "border-line bg-surface" : "border-transparent bg-soft/60 text-subtle",
               )}
             >
@@ -315,12 +315,17 @@ function MonthView({
                   <span key={b.id} className="size-1.5 rounded-full" style={{ backgroundColor: lookups.staff.get(b.staffId)?.color }} />
                 ))}
               </span>
-              <span className="hidden w-full space-y-1 sm:block">
+              <span className="hidden w-full min-w-0 space-y-1 sm:block">
                 {items.slice(0, 3).map((b) => (
-                  <span key={b.id} className="flex items-center gap-1.5 truncate rounded-full bg-soft px-2 py-0.5 text-xs">
+                  <span
+                    key={b.id}
+                    title={`${localTimeOf(Date.parse(b.startsAt), tz)} · ${lookups.customers.get(b.customerId)?.name}`}
+                    className="flex min-w-0 items-center gap-1 rounded-full bg-soft px-1.5 py-0.5 text-[0.7rem] lg:gap-1.5 lg:px-2 lg:text-xs"
+                  >
                     <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: lookups.staff.get(b.staffId)?.color }} />
-                    <span className="tabular-nums">{formatTime(b.startsAt, tz).replace(/\s?[ap]\. m\./, "")}</span>
-                    <span className="truncate">{lookups.customers.get(b.customerId)?.name.split(" ")[0]}</span>
+                    {/* 24 h: más corto y sin ambigüedad a.m./p.m. */}
+                    <span className="hidden shrink-0 tabular-nums @[7.5rem]:inline">{localTimeOf(Date.parse(b.startsAt), tz)}</span>
+                    <span className="min-w-0 truncate">{lookups.customers.get(b.customerId)?.name.split(" ")[0]}</span>
                   </span>
                 ))}
                 {items.length > 3 && <span className="block px-2 text-xs text-muted">+{items.length - 3} más</span>}

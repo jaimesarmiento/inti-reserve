@@ -105,6 +105,11 @@ export function createDemoState(now = Date.now()): DemoState {
   add(4, "svc-corte", "stf-carlos", -26, "12:00", "completed"); // sin consentimiento
   add(5, "svc-corte", "stf-carlos", -10, "15:00", "completed");
   add(8, "svc-tinte", "stf-carlos", -40, "15:00", "completed", true);
+  // Clientes frecuentes (tienen cita próxima, así que no aparecen en "Por volver").
+  add(6, "svc-corte", "stf-diego", -28, "12:00", "completed");
+  add(7, "svc-combo", "stf-carlos", -33, "16:00", "completed", true);
+  add(9, "svc-barba", "stf-diego", -21, "17:00", "completed");
+  add(5, "svc-corte", "stf-diego", -35, "11:00", "completed");
 
   // Agenda de hoy y próximos días.
   add(6, "svc-corte", "stf-carlos", 0, "10:00", "completed");

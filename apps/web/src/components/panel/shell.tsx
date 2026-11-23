@@ -1,7 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet } from "@tanstack/react-router";
+import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   CalendarDays,
+  ChevronRight,
+  Menu,
   ExternalLink,
   LayoutGrid,
   Moon,
@@ -18,25 +21,44 @@ import {
 import { Logo } from "@/components/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { setPalette, setThemeMode, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { PanelProvider, usePanelData } from "./panel-context";
 
-type NavTo = "/panel" | "/panel/agenda" | "/panel/clientes" | "/panel/por-volver";
+type NavTo =
+  | "/panel"
+  | "/panel/agenda"
+  | "/panel/clientes"
+  | "/panel/por-volver"
+  | "/panel/servicios"
+  | "/panel/equipo"
+  | "/panel/ajustes";
 
-const NAV: { to: NavTo; label: string; icon: LucideIcon; exact?: boolean; badge?: "rebook" }[] = [
+interface NavItem {
+  to: NavTo;
+  label: string;
+  icon: LucideIcon;
+  exact?: boolean;
+  badge?: "rebook";
+}
+
+const NAV: NavItem[] = [
   { to: "/panel", label: "Inicio", icon: LayoutGrid, exact: true },
   { to: "/panel/agenda", label: "Agenda", icon: CalendarDays },
   { to: "/panel/clientes", label: "Clientes", icon: Users },
   { to: "/panel/por-volver", label: "Por volver", icon: Repeat, badge: "rebook" },
 ];
 
-const SOON: { label: string; icon: LucideIcon }[] = [
-  { label: "Servicios", icon: Scissors },
-  { label: "Equipo y horarios", icon: UsersRound },
-  { label: "Ajustes", icon: Settings },
+const CONFIG: NavItem[] = [
+  { to: "/panel/servicios", label: "Servicios", icon: Scissors },
+  { to: "/panel/equipo", label: "Equipo y horarios", icon: UsersRound },
+  { to: "/panel/ajustes", label: "Ajustes", icon: Settings },
 ];
+
+const navLinkClass =
+  "flex h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-muted transition hover:bg-hover hover:text-fg data-[status=active]:bg-primary data-[status=active]:text-primary-fg";
 
 export function PanelLayout() {
   return (
@@ -82,7 +104,7 @@ function Sidebar() {
             key={item.to}
             to={item.to}
             activeOptions={{ exact: item.exact }}
-            className="flex h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-muted transition hover:bg-hover hover:text-fg data-[status=active]:bg-primary data-[status=active]:text-primary-fg"
+            className={navLinkClass}
           >
             <item.icon className="size-5" />
             <span className="flex-1">{item.label}</span>
@@ -95,12 +117,11 @@ function Sidebar() {
 
       <nav className="space-y-1">
         <p className="px-3 pb-2 text-xs font-medium tracking-wider text-subtle uppercase">Configuración</p>
-        {SOON.map((item) => (
-          <div key={item.label} className="flex h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] text-subtle" aria-disabled>
+        {CONFIG.map((item) => (
+          <Link key={item.to} to={item.to} className={navLinkClass}>
             <item.icon className="size-5" />
             <span className="flex-1">{item.label}</span>
-            <span className="rounded-full border border-line px-2 py-0.5 text-[0.7rem]">Pronto</span>
-          </div>
+          </Link>
         ))}
       </nav>
 
@@ -167,8 +188,14 @@ function TopBar() {
 
 function BottomNav() {
   const rebook = useRebookCount();
+  const { data } = usePanelData();
+  const qc = useQueryClient();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const inConfig = CONFIG.some((c) => pathname.startsWith(c.to));
+
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       {NAV.map((item) => (
         <Link
           key={item.to}
@@ -190,6 +217,43 @@ function BottomNav() {
           )}
         </Link>
       ))}
+      <button
+        onClick={() => setMoreOpen(true)}
+        className={cn("flex flex-col items-center gap-1 py-2.5 text-[0.7rem] font-medium", inConfig ? "text-fg" : "text-subtle")}
+      >
+        <span className={cn("grid h-7 w-12 place-items-center rounded-full", inConfig && "bg-accent text-accent-fg")}>
+          <Menu className="size-5" />
+        </span>
+        Más
+      </button>
+
+      <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} side="right" title="Más opciones">
+        <nav className="space-y-1">
+          {CONFIG.map((item) => (
+            <Link key={item.to} to={item.to} className={navLinkClass} onClick={() => setMoreOpen(false)}>
+              <item.icon className="size-5" />
+              <span className="flex-1">{item.label}</span>
+              <ChevronRight className="size-4 opacity-50" />
+            </Link>
+          ))}
+          <div className="my-3 border-t border-line" />
+          {data && (
+            <Link to="/$slug" params={{ slug: data.business.slug }} target="_blank" className={navLinkClass}>
+              <ExternalLink className="size-5" /> <span className="flex-1">Página de reservas</span>
+            </Link>
+          )}
+          <button
+            className={cn(navLinkClass, "w-full")}
+            onClick={() => {
+              api.resetDemo();
+              void qc.invalidateQueries();
+              setMoreOpen(false);
+            }}
+          >
+            <RotateCcw className="size-5" /> <span className="flex-1 text-left">Reiniciar datos demo</span>
+          </button>
+        </nav>
+      </Dialog>
     </nav>
   );
 }

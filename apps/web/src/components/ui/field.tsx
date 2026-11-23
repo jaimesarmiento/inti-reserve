@@ -70,6 +70,39 @@ export function Segmented<T extends string>({
   );
 }
 
+/** Interruptor accesible (role="switch"). */
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50",
+        checked ? "bg-primary" : "bg-line",
+      )}
+    >
+      <span
+        className={cn(
+          "inline-block size-5 rounded-full bg-surface shadow transition-transform",
+          checked ? "translate-x-[1.375rem]" : "translate-x-0.5",
+        )}
+      />
+    </button>
+  );
+}
+
+/** Texto a céntimos: "30", "30.5" o "30,50" → 3050. Devuelve NaN si no es un monto. */
+export function parseSoles(v: string): number {
+  const n = Number(v.replace(",", ".").trim());
+  return v.trim() === "" || !Number.isFinite(n) ? NaN : Math.round(n * 100);
+}
+
+export const centsToInput = (c: number) => (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2));
+
 /** Chip conmutable para filtros. */
 export function Chip({ active, color, children, onClick }: { active: boolean; color?: string; children: ReactNode; onClick: () => void }) {
   return (
