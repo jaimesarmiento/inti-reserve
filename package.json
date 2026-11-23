@@ -15,11 +15,13 @@
     "test": "pnpm -r test",
     "db:up": "docker compose up -d db",
     "db:migrate": "pnpm --filter @inti-reserve/api db:migrate",
-    "db:setup": "psql -U postgres -h localhost -f scripts/db-setup.sql"
+    "db:setup": "psql -U postgres -h localhost -f scripts/db-setup.sql",
+    "deploy:web": "pnpm --filter @inti-reserve/web build && wrangler pages deploy apps/web/dist --project-name inti-reserve --branch main"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "wrangler": "^4.166.0"
   }
 }
