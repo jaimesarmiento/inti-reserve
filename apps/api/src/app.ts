@@ -2,16 +2,35 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
+import { auth } from "./auth";
+import { pgErrorCode } from "./db/client";
+import { accountRoutes } from "./routes/account";
+import { panelRoutes } from "./routes/panel";
 import { publicRoutes } from "./routes/public";
 
-export const app = new Hono()
-  .use(logger())
+const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:5173";
+
+export const app = new Hono();
+
+if (process.env.NODE_ENV !== "test") app.use(logger());
+
+app
   .use(secureHeaders())
-  .use("/api/*", cors({ origin: process.env.WEB_ORIGIN ?? "http://localhost:5173" }))
+  // credentials: la sesión viaja en una cookie httpOnly.
+  .use("/api/*", cors({ origin: webOrigin, credentials: true }))
   .get("/api/health", (c) => c.json({ ok: true, service: "inti-reserve-api" }))
-  .route("/api/public", publicRoutes);
+  .on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
+  .route("/api/public", publicRoutes)
+  .route("/api/account", accountRoutes)
+  .route("/api/panel", panelRoutes);
+
+app.notFound((c) => c.json({ error: "Ruta no encontrada" }, 404));
 
 app.onError((err, c) => {
+  // Errores de datos que llegan hasta Postgres: son del cliente, no del servidor.
+  const code = pgErrorCode(err);
+  if (code === "22P02") return c.json({ error: "Identificador inválido" }, 400);
+  if (code === "23503") return c.json({ error: "Referencia a un registro que no existe" }, 400);
   console.error(err);
   return c.json({ error: "Error interno" }, 500);
 });
