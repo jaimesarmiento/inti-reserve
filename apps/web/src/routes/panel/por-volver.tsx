@@ -80,7 +80,7 @@ export function PorVolverPage() {
                     href={whatsappLink(s.customer.phone, text)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-medium text-white hover:brightness-95"
+                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-medium text-[#06301a] hover:brightness-95"
                   >
                     <MessageCircle className="size-4" /> Invitar
                   </a>

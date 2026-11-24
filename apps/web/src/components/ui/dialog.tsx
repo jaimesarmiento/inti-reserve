@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
@@ -28,6 +28,8 @@ export function Dialog({
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const el = ref.current;
@@ -58,6 +60,8 @@ export function Dialog({
       ref={ref}
       onClose={onClose}
       closedby="any"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       className={cn(
         "m-0 max-h-none max-w-none overflow-hidden bg-transparent p-0 text-fg backdrop:bg-transparent",
         side === "center" && "fixed inset-0 m-auto h-fit w-[min(40rem,calc(100vw-1.5rem))]",
@@ -75,8 +79,14 @@ export function Dialog({
         >
           <header className="flex items-start justify-between gap-4 px-6 pt-6 pb-4">
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-              {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+              <h2 id={titleId} className="text-xl font-semibold tracking-tight">
+                {title}
+              </h2>
+              {description && (
+                <p id={descriptionId} className="mt-1 text-sm text-muted">
+                  {description}
+                </p>
+              )}
             </div>
             <Button variant="ghost" size="icon-sm" aria-label="Cerrar" onClick={onClose}>
               <X />

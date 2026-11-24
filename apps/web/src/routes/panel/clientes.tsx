@@ -72,7 +72,7 @@ export function ClientesPage() {
             />
           </div>
           <div className="sm:w-56">
-            <Select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
+            <Select aria-label="Filtrar clientes" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
               <option value="all">Todos los clientes</option>
               <option value="regular">Frecuentes</option>
               <option value="no_show">Con ausencias</option>
