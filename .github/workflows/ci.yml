@@ -35,6 +35,8 @@ jobs:
     env:
       # Rol sin superusuario (creado por scripts/db-setup.sql) para que RLS se aplique de verdad.
       DATABASE_URL: postgres://inti:inti@localhost:5432/inti_reserve
+      # Secreto solo para la CI (las sesiones de los tests no salen del job).
+      BETTER_AUTH_SECRET: ci-secret-no-usar-en-produccion-000000000000
 
     steps:
       - uses: actions/checkout@v5
