@@ -15,6 +15,9 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { BOOKING_STATUSES, STAFF_ROLES } from "@inti-reserve/shared";
+import { user } from "./auth-schema";
+
+export * from "./auth-schema";
 
 /**
  * Modelo multi-tenant: toda tabla de negocio lleva `business_id`.
@@ -59,15 +62,20 @@ export const staff = pgTable(
   {
     id: id(),
     businessId: businessId(),
-    /** Usuario de Better Auth, si este profesional inicia sesión. */
-    userId: text("user_id"),
+    /** Usuario de Better Auth, si este profesional inicia sesión en el panel. */
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     role: staffRole("role").notNull().default("staff"),
     color: text("color").notNull().default("#f59e0b"),
     active: boolean("active").notNull().default(true),
     createdAt: createdAt(),
   },
-  (t) => [unique("staff_business_id_id").on(t.businessId, t.id)],
+  (t) => [
+    unique("staff_business_id_id").on(t.businessId, t.id),
+    // Una cuenta pertenece como máximo una vez a cada negocio.
+    unique("staff_business_user").on(t.businessId, t.userId),
+    index("staff_user_idx").on(t.userId),
+  ],
 );
 
 export const services = pgTable(
@@ -173,7 +181,8 @@ export const bookings = pgTable(
   "bookings",
   {
     id: id(),
-    businessId: uuid("business_id").notNull(),
+    // FK directa con cascada: borrar un negocio (p. ej. al eliminar la cuenta) borra su historial.
+    businessId: businessId(),
     staffId: uuid("staff_id").notNull(),
     serviceId: uuid("service_id").notNull(),
     customerId: uuid("customer_id").notNull(),
