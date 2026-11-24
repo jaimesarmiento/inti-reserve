@@ -22,7 +22,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:e2e": "pnpm --filter @inti-reserve/web test:e2e"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

@@ -77,7 +77,7 @@ export function Segmented<T extends string>({
           )}
         >
           {o.icon}
-          <span className={cn(o.icon && "hidden sm:inline")}>{o.label}</span>
+          <span className={cn(o.icon && "sr-only sm:not-sr-only")}>{o.label}</span>
         </button>
       ))}
     </div>

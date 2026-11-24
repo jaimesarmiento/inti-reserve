@@ -36,11 +36,11 @@ docs/guia-despliegue
 
 ## Calidad automática
 
-| Cuándo            | Qué corre                                                                   |
-| ----------------- | --------------------------------------------------------------------------- |
-| Al commitear      | Prettier y ESLint sobre los archivos preparados (`lint-staged`), commitlint |
-| En cada PR y main | Formato, lint, tipos, tests unitarios e integración con Postgres, build     |
-| Manual, en local  | `pnpm check` (lo mismo que la CI, salvo el build)                           |
+| Cuándo            | Qué corre                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| Al commitear      | Prettier y ESLint sobre los archivos preparados (`lint-staged`), commitlint          |
+| En cada PR y main | Formato, lint, tipos, tests unitarios e integración con Postgres, build, e2e con axe |
+| Manual, en local  | `pnpm check` (formato, lint, tipos y tests) y `pnpm test:e2e`                        |
 
 Los hooks se instalan solos con `pnpm install` (script `prepare`).
 
@@ -48,7 +48,8 @@ Los hooks se instalan solos con `pnpm install` (script `prepare`).
 
 - **Lógica pura** (`packages/shared`): Vitest. Toda regla de negocio nueva (disponibilidad, horarios, validaciones) lleva tests.
 - **API** (`apps/api`): tests de integración contra un Postgres real, sobre todo para lo que garantiza la base de datos (exclusion constraint, RLS). Con `DATABASE_URL` definida se ejecutan; sin ella se omiten.
-- **Frontend** (`apps/web`): tests de componentes con Testing Library, buscando elementos por rol y nombre accesible, y tests e2e con Playwright para los flujos clave. _(En preparación.)_
+- **Frontend** (`apps/web`): tests de componentes con Testing Library (`src/**/*.test.tsx`), buscando elementos por rol y nombre accesible; nada de selectores por clase CSS.
+- **E2E** (`apps/web/e2e`): Playwright en escritorio y celular, con el reloj fijado para que los datos demo sean deterministas. Cada pantalla nueva se agrega a la revisión de axe (`expectAccessible`) en modo claro y oscuro.
 - Un bug corregido viene acompañado de un test que lo habría detectado.
 
 ## Accesibilidad (objetivo: WCAG 2.2 AA)

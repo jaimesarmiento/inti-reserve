@@ -532,7 +532,7 @@ function DoneStep({
           href={whatsappLink(business.phone, message)}
           target="_blank"
           rel="noreferrer"
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] font-medium text-white"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] font-medium text-[#06301a]"
         >
           <MessageCircle className="size-5" /> Escribir al negocio por WhatsApp
         </a>

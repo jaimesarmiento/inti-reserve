@@ -7,7 +7,16 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**", "apps/api/drizzle/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/coverage/**",
+      "**/node_modules/**",
+      "**/playwright-report/**",
+      "**/test-results/**",
+      "apps/api/drizzle/**",
+    ],
+  },
 
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -26,13 +35,13 @@ export default tseslint.config(
 
   // Backend y paquete compartido: Node.
   {
-    files: ["apps/api/**/*.ts", "packages/shared/**/*.ts", "*.config.{js,ts}"],
+    files: ["apps/api/**/*.ts", "packages/shared/**/*.ts", "apps/web/e2e/**/*.ts", "**/*.config.{js,ts}"],
     languageOptions: { globals: globals.node },
   },
 
   // Frontend: React, hooks y accesibilidad (WCAG) en el propio JSX.
   {
-    files: ["apps/web/**/*.{ts,tsx}"],
+    files: ["apps/web/src/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
     plugins: { "react-hooks": reactHooks },
     rules: reactHooks.configs.recommended.rules,

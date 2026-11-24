@@ -39,7 +39,8 @@ Requisitos: Node 22+ y pnpm (`npm i -g pnpm`).
 ```powershell
 pnpm install      # también instala los hooks de Git
 pnpm dev:web      # prototipo en http://localhost:5173
-pnpm check        # formato, lint, tipos y tests (lo mismo que la CI)
+pnpm check        # formato, lint, tipos y tests
+pnpm test:e2e     # flujos completos + accesibilidad (axe) en Chromium
 ```
 
 Convenciones de ramas, commits, tests y accesibilidad: ver [CONTRIBUTING.md](CONTRIBUTING.md).

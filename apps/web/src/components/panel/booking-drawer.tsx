@@ -142,7 +142,7 @@ function DrawerBody({
           )}
           target="_blank"
           rel="noreferrer"
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] text-sm font-medium text-white hover:brightness-95"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] text-sm font-medium text-[#06301a] hover:brightness-95"
         >
           <MessageCircle className="size-4" /> Escribir por WhatsApp
         </a>
