@@ -13,7 +13,8 @@
 ## Checklist
 
 - [ ] Los commits siguen Conventional Commits (`tipo(alcance): descripción`).
-- [ ] `pnpm check` pasa en local (formato, lint, tipos y tests).
+- [ ] `pnpm check` y `pnpm test:e2e` pasan en local.
+- [ ] Si hay una pantalla nueva, está incluida en la revisión de axe de `e2e/panel.spec.ts`.
 - [ ] Hay tests para la lógica nueva o el bug corregido.
 - [ ] **Accesibilidad:** se puede usar solo con teclado, el foco es visible, los controles tienen nombre accesible y el contraste es suficiente en modo claro y oscuro.
 - [ ] **HTML semántico:** encabezados en orden, `button` para acciones y `a` para navegación, formularios con `label`.
