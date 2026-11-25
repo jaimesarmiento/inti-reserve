@@ -24,12 +24,14 @@ import { Logo } from "@/components/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Select } from "@/components/ui/field";
 import { api, resetDemoData } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { selectBusiness } from "@/lib/business";
 import { isDemo, setDemo } from "@/lib/mode";
 import { setPalette, setThemeMode, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { PanelProvider, useAccount, usePanelData, useRole } from "./panel-context";
+import { PanelProvider, useAccount, useMembership, usePanelData, useRole } from "./panel-context";
 
 type NavTo =
   | "/panel"
@@ -106,6 +108,7 @@ function Sidebar() {
             {account.user.name} · {ROLE_LABEL[role]}
           </p>
         )}
+        <BusinessSwitcher className="mt-3" />
       </div>
 
       <nav className="space-y-1">
@@ -231,6 +234,7 @@ function BottomNav() {
       </button>
 
       <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} side="right" title="Más opciones">
+        <BusinessSwitcher className="mb-4" />
         <nav className="space-y-1">
           {CONFIG.map((item) => (
             <Link key={item.to} to={item.to} className={navLinkClass} onClick={() => setMoreOpen(false)}>
@@ -252,7 +256,40 @@ function BottomNav() {
   );
 }
 
-const ROLE_LABEL: Record<StaffRole, string> = { owner: "Dueño", admin: "Administrador", staff: "Profesional" };
+export const ROLE_LABEL: Record<StaffRole, string> = { owner: "Dueño", admin: "Administrador", staff: "Profesional" };
+
+/**
+ * Shown only when the account belongs to several businesses (its own plus one
+ * it was invited to, for example). Switching clears cached data so nothing from
+ * the previous business is shown.
+ */
+function BusinessSwitcher({ className }: { className?: string }) {
+  const { data: account } = useAccount();
+  const membership = useMembership();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  if (isDemo() || !account || account.businesses.length < 2) return null;
+  return (
+    <div className={className}>
+      <Select
+        aria-label="Cambiar de negocio"
+        value={membership?.id}
+        onChange={(e) => {
+          selectBusiness(e.target.value);
+          qc.clear();
+          void navigate({ to: "/panel" });
+        }}
+        className="h-9 text-sm"
+      >
+        {account.businesses.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.name} · {ROLE_LABEL[b.role]}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
 
 /** Sign out (real account) or reset / leave the demo. */
 function SessionActions({ itemClass, onDone }: { itemClass: string; onDone?: () => void }) {

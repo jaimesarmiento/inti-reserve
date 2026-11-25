@@ -1,6 +1,8 @@
 import type {
   Booking,
   Business,
+  InvitationPreview,
+  PendingInvitation,
   OnboardingInput,
   RebookSuggestion,
   Service,
@@ -71,6 +73,18 @@ export const realApi: DataApi = {
   addTimeOff: (input) => http<{ conflicts: number }>("POST", "/panel/time-off", input),
 
   deleteTimeOff: (id) => http<void>("DELETE", `/panel/time-off/${id}`),
+
+  // ---- Panel: team access ----
+  listInvitations: async () =>
+    (await http<{ invitations: PendingInvitation[] }>("GET", "/panel/invitations")).invitations,
+
+  createInvitation: (staffId) =>
+    http<{ invitation: PendingInvitation; token: string }>("POST", `/panel/staff/${staffId}/invitations`),
+
+  revokeInvitation: (id) => http<void>("DELETE", `/panel/invitations/${id}`),
+
+  setStaffActive: (staffId, active) =>
+    http<{ active: boolean; upcomingBookings: number }>("PATCH", `/panel/staff/${staffId}/status`, { active }),
 };
 
 /** The user's account (only exists with the real API). */
@@ -78,6 +92,15 @@ export const accountApi = {
   me: () => http<Account>("GET", "/account/me"),
   isSlugAvailable: async (slug: string) =>
     (await http<{ available: boolean }>("GET", `/account/slug-availability${qs({ slug })}`)).available,
+  previewInvitation: async (token: string) =>
+    (await http<{ invitation: InvitationPreview }>("GET", `/invitations/${encodeURIComponent(token)}`)).invitation,
+  acceptInvitation: async (token: string) =>
+    (
+      await http<{ business: { id: string; name: string; slug: string } }>(
+        "POST",
+        `/invitations/${encodeURIComponent(token)}/accept`,
+      )
+    ).business,
   onboard: (input: OnboardingInput) =>
     http<{ business: { id: string; name: string; slug: string } }>("POST", "/account/onboarding", input),
 };

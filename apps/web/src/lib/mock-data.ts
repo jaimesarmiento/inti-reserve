@@ -6,10 +6,11 @@ import {
   type Business,
   type Customer,
   type Service,
-  type StaffMember,
+  type PendingInvitation,
   type TimeOff,
   type WeeklyHours,
 } from "@inti-reserve/shared";
+import type { PanelStaff } from "./api/types";
 
 /**
  * Demo data. Generated relative to "today" so there is always a day agenda and
@@ -19,10 +20,12 @@ import {
 export interface DemoState {
   business: Business;
   services: Service[];
-  staff: StaffMember[];
+  staff: PanelStaff[];
   customers: Customer[];
   bookings: Booking[];
   timeOff: TimeOff[];
+  /** Pending team invitations (missing in data saved by older demo versions). */
+  invitations?: PendingInvitation[];
 }
 
 const TZ = "America/Lima";
@@ -93,9 +96,12 @@ export function createDemoState(now = Date.now()): DemoState {
     },
   ];
 
-  const staff: StaffMember[] = [
+  // Carlos (the owner) signs in to the panel; Diego has no account yet, so he can be invited.
+  const staff: PanelStaff[] = [
     {
       id: "stf-carlos",
+      active: true,
+      hasAccount: true,
       name: "Carlos",
       role: "owner",
       color: "#f59e0b",
@@ -104,6 +110,8 @@ export function createDemoState(now = Date.now()): DemoState {
     },
     {
       id: "stf-diego",
+      active: true,
+      hasAccount: false,
       name: "Diego",
       role: "staff",
       color: "#0ea5e9",
@@ -212,5 +220,5 @@ export function createDemoState(now = Date.now()): DemoState {
     block("stf-carlos", 4, 0, 24 * 60, "Día libre"),
   ];
 
-  return { business, services, staff, customers, bookings, timeOff };
+  return { business, services, staff, customers, bookings, timeOff, invitations: [] };
 }

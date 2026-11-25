@@ -15,7 +15,7 @@ export function safeRedirect(target: unknown): string {
   return typeof target === "string" && target.startsWith("/") && !target.startsWith("//") ? target : "/panel";
 }
 
-function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
       <main className="flex flex-col px-5 py-8 sm:px-10">
@@ -49,7 +49,7 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle: st
   );
 }
 
-function PasswordInput({
+export function PasswordInput({
   value,
   onChange,
   autoComplete,
@@ -87,7 +87,7 @@ function PasswordInput({
   );
 }
 
-function FormError({ message }: { message?: string }) {
+export function FormError({ message }: { message?: string }) {
   if (!message) return null;
   return (
     <p

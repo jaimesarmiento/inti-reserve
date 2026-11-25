@@ -5,6 +5,7 @@ import type {
   BusinessSettingsInput,
   CreateBookingInput,
   Customer,
+  PendingInvitation,
   RebookSuggestion,
   Service,
   ServiceInput,
@@ -46,14 +47,22 @@ export interface CustomerSummary extends Customer {
 export interface PanelState {
   business: Business;
   services: Service[];
-  staff: StaffMember[];
+  staff: PanelStaff[];
   customers: CustomerSummary[];
   timeOff: TimeOff[];
 }
 
+/** Staff member as the panel sees it. The real API adds account and status flags. */
+export interface PanelStaff extends StaffMember {
+  /** false = deactivated (no access, no bookings). Missing means active. */
+  active?: boolean;
+  /** Whether a user account is linked to this staff record. */
+  hasAccount?: boolean;
+}
+
 export interface Account {
   user: { id: string; name: string; email: string };
-  businesses: { id: string; name: string; slug: string; role: StaffRole }[];
+  businesses: { id: string; name: string; slug: string; role: StaffRole; staffId: string }[];
 }
 
 export interface DataApi {
@@ -84,6 +93,13 @@ export interface DataApi {
   saveStaff(id: string | undefined, input: StaffInput): Promise<StaffMember>;
   addTimeOff(input: TimeOffInput): Promise<{ conflicts: number }>;
   deleteTimeOff(id: string): Promise<void>;
+
+  // Panel: team access
+  listInvitations(): Promise<PendingInvitation[]>;
+  /** Returns the raw token exactly once; it cannot be retrieved later. */
+  createInvitation(staffId: string): Promise<{ invitation: PendingInvitation; token: string }>;
+  revokeInvitation(id: string): Promise<void>;
+  setStaffActive(staffId: string, active: boolean): Promise<{ active: boolean; upcomingBookings: number }>;
 }
 
 /** API error with its HTTP status and, when present, per-field errors. */
@@ -100,8 +116,8 @@ export class ApiError extends Error {
 }
 /** The slot is no longer free, the slug already exists, etc. (409). */
 export class ConflictError extends ApiError {
-  constructor(message: string, fields: Record<string, string> = {}) {
-    super(message, 409, fields);
+  constructor(message: string, fields: Record<string, string> = {}, code?: string) {
+    super(message, 409, fields, code);
   }
 }
 export class NotFoundError extends ApiError {
