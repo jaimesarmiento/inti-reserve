@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, beforeEach } from "vitest";
+import { setDemo } from "@/lib/mode";
+
+// Los tests de componentes usan los datos de demostración (sin red); el cliente
+// real se prueba aparte con fetch simulado y en los e2e contra la API.
+beforeEach(() => setDemo(true));
 
 afterEach(() => {
   cleanup();

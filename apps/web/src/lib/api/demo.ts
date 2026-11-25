@@ -20,44 +20,26 @@ import {
   type BookingStatus,
   type Business,
   type CreateBookingInput,
-  type Customer,
   type RebookSuggestion,
   type Service,
   type StaffMember,
 } from "@inti-reserve/shared";
-import { createDemoState, type DemoState } from "./mock-data";
+import { createDemoState, type DemoState } from "../mock-data";
+import {
+  ConflictError,
+  NotFoundError,
+  type CustomerSummary,
+  type DataApi,
+  type PanelState,
+  type PublicBusiness,
+  type StaffSlots,
+} from "./types";
 
 /**
- * Cliente de datos del frontend.
- *
- * El prototipo usa una implementación simulada que guarda todo en
- * localStorage y reutiliza la misma lógica de disponibilidad que la API real
- * (@inti-reserve/shared). Cuando la API esté lista, se reemplaza esta
- * implementación por llamadas fetch con la misma interfaz.
+ * Implementación de demostración: datos simulados en localStorage, con la
+ * misma lógica de disponibilidad que la API real (@inti-reserve/shared).
+ * Sirve para mostrar el producto sin cuenta ni base de datos (ruta /demo).
  */
-
-export interface PublicBusiness {
-  business: Business;
-  services: Service[];
-  staff: Pick<StaffMember, "id" | "name" | "color" | "serviceIds">[];
-}
-
-export interface StaffSlots {
-  staffId: string;
-  slots: string[];
-}
-
-export interface CustomerSummary extends Customer {
-  visits: number;
-  noShows: number;
-  cancellations: number;
-  lastVisit?: string;
-  nextBooking?: string;
-  spentCents: number;
-}
-
-export class ConflictError extends Error {}
-export class NotFoundError extends Error {}
 
 const STORAGE_KEY = "inti-reserve:demo:v4";
 const latency = () => new Promise((r) => setTimeout(r, 120 + Math.random() * 180));
@@ -181,7 +163,34 @@ function insertBooking(state: DemoState, input: CreateBookingInput, opts: SlotOp
   return booking;
 }
 
-export const api = {
+function summarize(state: DemoState): CustomerSummary[] {
+  const now = new Date().toISOString();
+  return state.customers
+    .map((c) => {
+      const mine = state.bookings.filter((b) => b.customerId === c.id);
+      const done = mine.filter((b) => b.status === "completed").sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+      const next = mine
+        .filter((b) => (b.status === "confirmed" || b.status === "pending_deposit") && b.startsAt >= now)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+      return {
+        ...c,
+        visits: done.length,
+        noShows: mine.filter((b) => b.status === "no_show").length,
+        cancellations: mine.filter((b) => b.status === "cancelled").length,
+        lastVisit: done[0]?.startsAt,
+        nextBooking: next?.startsAt,
+        spentCents: done.reduce((s, b) => s + b.priceCents, 0),
+      };
+    })
+    .sort((a, b) => (b.lastVisit ?? "").localeCompare(a.lastVisit ?? ""));
+}
+
+/** Borra los datos de demostración; la próxima lectura los regenera. */
+export function resetDemoData() {
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+export const demoApi: DataApi = {
   // ---- Página pública ----
 
   async getPublicBusiness(slug: string): Promise<PublicBusiness> {
@@ -214,9 +223,11 @@ export const api = {
 
   // ---- Panel del negocio (en la API real: rutas autenticadas por rol) ----
 
-  async getDashboard(): Promise<DemoState> {
+  async getDashboard(): Promise<PanelState> {
     await latency();
-    return load();
+    const state = load();
+    const { business, services, staff, timeOff } = state;
+    return { business, services, staff, timeOff, customers: summarize(state) };
   },
 
   /** Reservas que tocan el rango de días locales [from, to], ambos inclusive. */
@@ -296,26 +307,7 @@ export const api = {
 
   async listCustomers(): Promise<CustomerSummary[]> {
     await latency();
-    const state = load();
-    const now = new Date().toISOString();
-    return state.customers
-      .map((c) => {
-        const mine = state.bookings.filter((b) => b.customerId === c.id);
-        const done = mine.filter((b) => b.status === "completed").sort((a, b) => b.startsAt.localeCompare(a.startsAt));
-        const next = mine
-          .filter((b) => (b.status === "confirmed" || b.status === "pending_deposit") && b.startsAt >= now)
-          .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
-        return {
-          ...c,
-          visits: done.length,
-          noShows: mine.filter((b) => b.status === "no_show").length,
-          cancellations: mine.filter((b) => b.status === "cancelled").length,
-          lastVisit: done[0]?.startsAt,
-          nextBooking: next?.startsAt,
-          spentCents: done.reduce((s, b) => s + b.priceCents, 0),
-        };
-      })
-      .sort((a, b) => (b.lastVisit ?? "").localeCompare(a.lastVisit ?? ""));
+    return summarize(load());
   },
 
   // ---- Configuración del negocio ----
@@ -361,7 +353,7 @@ export const api = {
     return member;
   },
 
-  async addTimeOff(input: TimeOffInput): Promise<{ timeOff: TimeOff; conflicts: number }> {
+  async addTimeOff(input: TimeOffInput): Promise<{ conflicts: number }> {
     await latency();
     const data = timeOffInputSchema.parse(input);
     const state = load();
@@ -376,7 +368,7 @@ export const api = {
         Date.parse(b.startsAt) < Date.parse(data.endsAt) &&
         Date.parse(b.endsAt) > Date.parse(data.startsAt),
     ).length;
-    return { timeOff, conflicts };
+    return { conflicts };
   },
 
   async deleteTimeOff(id: string): Promise<void> {
@@ -384,9 +376,5 @@ export const api = {
     const state = load();
     state.timeOff = state.timeOff.filter((t) => t.id !== id);
     save(state);
-  },
-
-  resetDemo() {
-    localStorage.removeItem(STORAGE_KEY);
   },
 };
