@@ -1,69 +1,74 @@
-# Cómo trabajamos en Inti Reserve
+# Contributing to Inti Reserve
 
-## Flujo: GitHub Flow
+## Language
 
-1. `main` siempre está estable. Nadie hace push directo a `main`.
-2. Cada tarea va en una rama corta creada desde `main` actualizado.
-3. La rama termina en un pull request. La CI debe pasar y el dueño del repositorio revisa y fusiona.
-4. Se fusiona con **squash** o **rebase** para mantener un historial lineal y legible.
+- **English** for everything developers read: identifiers, file names, API endpoints, database names, test descriptions, code comments, commit messages, PR descriptions and docs.
+- **Spanish** only for what end users see: UI copy, user-facing error messages and browser URLs (`/entrar`, `/registro`, `/panel/equipo`…).
 
-### Nombres de rama
+## Workflow: GitHub Flow
 
-`<tipo>/<descripcion-corta-en-kebab-case>`, con el mismo tipo que tendrá el commit principal:
+1. `main` is always stable. Nobody pushes directly to `main`.
+2. Every task lives in a short-lived branch created from an up-to-date `main`.
+3. The branch ends in a pull request. CI must pass, and the repository owner reviews and merges.
+4. Merge with **squash** or **rebase** to keep the history linear and readable.
+
+### Branch names
+
+`<type>/<short-kebab-case-description>`, using the same type as the main commit:
 
 ```
-feat/login-panel
-fix/horario-domingo
-test/componentes-agenda
-chore/actualiza-dependencias
-docs/guia-despliegue
+feat/team-invitations
+fix/sunday-hours
+test/agenda-components
+chore/update-dependencies
+docs/deployment-guide
 ```
 
 ## Commits: Conventional Commits
 
 ```
-<tipo>(<alcance>): <descripción>
+<type>(<scope>): <description>
 
-<cuerpo opcional: el porqué del cambio>
+<optional body: why the change is needed>
 ```
 
-- **Tipos:** `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `ci`, `chore`, `revert`.
-- **Alcances:** `web`, `api`, `shared`, `db`, `ci`, `deps`, `repo`, `docs`. Se puede omitir si el cambio es transversal.
-- **Descripción:** en español, en imperativo y sin punto final: "agrega", "corrige", "elimina".
-- Un cambio incompatible se marca con `!` (`feat(api)!: …`) y se explica en el cuerpo con `BREAKING CHANGE:`.
+- **Types:** `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `ci`, `chore`, `revert`.
+- **Scopes:** `web`, `api`, `shared`, `db`, `ci`, `deps`, `repo`, `docs`. Omit it for cross-cutting changes.
+- **Description:** English, imperative mood, lowercase, no trailing period: "add", "fix", "remove".
+- Mark breaking changes with `!` (`feat(api)!: …`) and explain them in the body with `BREAKING CHANGE:`.
 
-`commitlint` valida el mensaje en el hook `commit-msg`. Un mensaje fuera de formato no se puede commitear.
+`commitlint` validates the message in the `commit-msg` hook; a message in the wrong format cannot be committed.
 
-## Calidad automática
+## Automated quality
 
-| Cuándo            | Qué corre                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------ |
-| Al commitear      | Prettier y ESLint sobre los archivos preparados (`lint-staged`), commitlint          |
-| En cada PR y main | Formato, lint, tipos, tests unitarios e integración con Postgres, build, e2e con axe |
-| Manual, en local  | `pnpm check` (formato, lint, tipos y tests) y `pnpm test:e2e`                        |
+| When               | What runs                                                                     |
+| ------------------ | ----------------------------------------------------------------------------- |
+| On commit          | Prettier and ESLint on staged files (`lint-staged`), commitlint               |
+| On every PR / main | Format, lint, types, unit and Postgres integration tests, build, e2e with axe |
+| Locally, on demand | `pnpm check` (format, lint, types and tests) and `pnpm test:e2e`              |
 
-Los hooks se instalan solos con `pnpm install` (script `prepare`).
+Hooks install themselves with `pnpm install` (the `prepare` script).
 
 ## Tests
 
-- **Lógica pura** (`packages/shared`): Vitest. Toda regla de negocio nueva (disponibilidad, horarios, validaciones) lleva tests.
-- **API** (`apps/api`): tests de integración contra un Postgres real, sobre todo para lo que garantiza la base de datos (exclusion constraint, RLS). Con `DATABASE_URL` definida se ejecutan; sin ella se omiten.
-- **Frontend** (`apps/web`): tests de componentes con Testing Library (`src/**/*.test.tsx`), buscando elementos por rol y nombre accesible; nada de selectores por clase CSS.
-- **E2E** (`apps/web/e2e`): Playwright en escritorio y celular. Los del prototipo usan el modo demo con el reloj fijado (datos deterministas, sin API); api.spec.ts recorre el flujo de un negocio nuevo contra la API y Postgres reales (E2E_API=1, job propio en la CI). Cada pantalla nueva se agrega a la revisión de axe (`expectAccessible`) en modo claro y oscuro.
-- Un bug corregido viene acompañado de un test que lo habría detectado.
+- **Pure logic** (`packages/shared`): Vitest. Every new business rule (availability, hours, validation) comes with tests.
+- **API** (`apps/api`): integration tests against a real Postgres, especially for what the database guarantees (exclusion constraint, RLS). They run when `DATABASE_URL` is set and are skipped otherwise.
+- **Frontend** (`apps/web`): component tests with Testing Library (`src/**/*.test.tsx`), querying by role and accessible name; never by CSS class.
+- **E2E** (`apps/web/e2e`): Playwright on desktop and mobile. Prototype tests use demo mode with a fixed clock (deterministic data, no API); `api.spec.ts` walks a new business through the real API and Postgres (`E2E_API=1`, its own CI job). Every new screen is added to the axe audit (`expectAccessible`) in light and dark mode.
+- A bug fix comes with a test that would have caught it.
 
-## Accesibilidad (objetivo: WCAG 2.2 AA)
+## Accessibility (target: WCAG 2.2 AA)
 
-- `eslint-plugin-jsx-a11y` en modo estricto revisa el JSX en cada commit.
-- **Teclado:** todo lo que se hace con el mouse se puede hacer con teclado, y el foco siempre es visible.
-- **Semántica:** `button` para acciones y `a`/`Link` para navegación; nunca `div` con `onClick`. Los encabezados no se saltan niveles. Todo campo tiene su `label`.
-- **Nombres accesibles:** los botones de solo ícono llevan `aria-label`.
-- **Color:** contraste AA en modo claro y oscuro, y nunca el color como única señal (los estados llevan texto).
-- **Diálogos:** `<dialog>` nativo (foco atrapado, Esc para cerrar) mediante `components/ui/dialog.tsx`.
+- `eslint-plugin-jsx-a11y` in strict mode checks the JSX on every commit.
+- **Keyboard:** everything doable with the mouse is doable with the keyboard, and focus is always visible.
+- **Semantics:** `button` for actions and `a`/`Link` for navigation; never a `div` with `onClick`. Headings never skip levels. Every field has a `label` (use `components/ui/field.tsx`, which links hints and errors with `aria-describedby`).
+- **Accessible names:** icon-only buttons have an `aria-label`.
+- **Color:** AA contrast in light and dark mode, and color is never the only signal (statuses carry text).
+- **Dialogs:** native `<dialog>` (focus trap, Esc to close) via `components/ui/dialog.tsx`.
 
-## Estilo de código
+## Code style
 
-- TypeScript estricto. Nada de `any` sin justificar.
-- Colores siempre con los tokens semánticos (`bg-surface`, `text-muted`, `bg-primary`…), nunca con colores crudos de marca, para que funcionen las dos paletas y el modo oscuro.
-- La hora actual se lee con `useNow()`, no con `Date.now()` dentro del render.
-- Comentarios en español, explicando el **porqué**, no el qué.
+- Strict TypeScript. No unjustified `any`.
+- Colors always through the semantic tokens (`bg-surface`, `text-muted`, `bg-primary`…), never raw brand colors, so both palettes and dark mode keep working.
+- Read the current time with `useNow()`, never `Date.now()` during render.
+- Comments explain the **why**, not the what.
