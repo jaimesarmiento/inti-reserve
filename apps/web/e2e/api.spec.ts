@@ -91,3 +91,60 @@ test("a new business signs up, sets itself up and gets its first booking", async
   await expect(page.getByRole("button", { name: /Clienta E2E/ })).toBeVisible();
   await expectAccessible(page, "agenda with real data");
 });
+
+test("the owner invites a professional, who joins from the link with read-only access", async ({
+  page,
+  browser,
+  isMobile,
+}) => {
+  test.skip(isMobile, "The full flow is tested on desktop.");
+
+  // 1. The owner (signed up in the previous test) adds a professional and invites them.
+  await page.goto("/entrar");
+  await page.getByLabel("Correo").fill(email);
+  await page.getByLabel("Contraseña", { exact: true }).fill("clave-e2e-segura-123");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Hola, Rosa", level: 1 })).toBeVisible();
+
+  await page.goto("/panel/equipo");
+  await page.getByRole("button", { name: "Agregar profesional" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel(/^Nombre/).fill("Pablo E2E");
+  await form.getByLabel(/^Rol/).selectOption({ label: "Profesional" });
+  await form.getByRole("button", { name: "Agregar" }).click();
+  await expect(form).toBeHidden();
+
+  const pablo = page.getByRole("region", { name: /^Pablo E2E/ });
+  await pablo.getByRole("button", { name: "Invitar al panel" }).click();
+  const invite = page.getByRole("dialog", { name: "Invitar a Pablo E2E" });
+  await invite.getByRole("button", { name: "Crear enlace" }).click();
+  const link = await invite.getByLabel(/^Enlace de invitación/).inputValue();
+  expect(link).toMatch(/\/invitacion\/[A-Za-z0-9_-]{43}$/);
+  await invite.getByRole("button", { name: "Listo" }).click();
+  await expect(pablo.getByText(/^Invitación pendiente/)).toBeVisible();
+
+  // 2. Pablo opens the link in his own browser and creates an account from it.
+  const context = await browser.newContext();
+  const guest = await context.newPage();
+  await guest.goto(link);
+  await expect(guest.getByRole("heading", { name: /^Únete a Salón/, level: 1 })).toBeVisible();
+  await expectAccessible(guest, "/invitacion with a real invitation");
+  await expect(guest.getByLabel("Tu nombre")).toHaveValue("Pablo E2E");
+  await guest.getByLabel("Correo").fill(`e2e-${run}-pablo@inti-reserve.test`);
+  await guest.getByLabel("Contraseña", { exact: true }).fill("clave-e2e-segura-456");
+  await guest.getByRole("button", { name: "Crear cuenta y unirme" }).click();
+
+  // 3. He lands in the panel of that business, with the staff role (read-only settings).
+  await expect(guest.getByRole("heading", { name: "Hola, Pablo", level: 1 })).toBeVisible();
+  await guest.goto("/panel/servicios");
+  await expect(guest.getByRole("note")).toContainText("Solo el dueño o un administrador");
+
+  // 4. The link was single-use.
+  await guest.goto(link);
+  await expect(guest.getByRole("heading", { name: "Invitación no disponible", level: 1 })).toBeVisible();
+  await context.close();
+
+  // 5. The owner now sees that Pablo has panel access.
+  await page.reload();
+  await expect(pablo.getByText("Con acceso al panel")).toBeVisible();
+});
