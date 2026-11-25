@@ -38,9 +38,34 @@ publicRoutes.get("/:slug", async (c) => {
     };
   });
 
-  const { id, slug, name, description, address, phone, timeZone, maxAdvanceDays, yapeNumber } = business;
+  // Datos públicos del negocio: sin fechas internas. Las reglas de reserva las usa la página para mostrar horarios.
+  const {
+    id,
+    slug,
+    name,
+    description,
+    address,
+    phone,
+    timeZone,
+    minNoticeMin,
+    maxAdvanceDays,
+    slotStepMin,
+    yapeNumber,
+  } = business;
   return c.json({
-    business: { id, slug, name, description, address, phone, timeZone, maxAdvanceDays, yapeNumber },
+    business: {
+      id,
+      slug,
+      name,
+      description,
+      address,
+      phone,
+      timeZone,
+      minNoticeMin,
+      maxAdvanceDays,
+      slotStepMin,
+      yapeNumber,
+    },
     ...data,
   });
 });
