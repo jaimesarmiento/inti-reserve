@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 
 /**
- * Instante actual (epoch ms) que se actualiza cada `intervalMs`.
+ * Current instant (epoch ms), refreshed every `intervalMs`.
  *
- * Leer `Date.now()` durante el render es impuro: dos renders seguidos pueden
- * ver "hoy" distinto (por ejemplo, a medianoche). Con este hook la hora es
- * estado de React, cambia de forma controlada y vuelve a renderizar cuando
- * corresponde (la línea de "ahora" de la agenda, "hoy" en el inicio, etc.).
+ * Reading `Date.now()` during render is impure: two consecutive renders may
+ * see a different "today" (e.g. at midnight). With this hook time is React
+ * state: it changes in a controlled way and re-renders when it should (the
+ * agenda's "now" line, "today" on the home screen, etc.).
  */
 export function useNow(intervalMs = 60_000): number {
   const [now, setNow] = useState(() => Date.now());

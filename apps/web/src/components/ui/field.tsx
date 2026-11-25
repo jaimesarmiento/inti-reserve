@@ -18,9 +18,9 @@ export interface FieldAria {
 }
 
 /**
- * Etiqueta + control + ayuda/error. El nombre accesible del control es solo la
- * etiqueta; la ayuda y el error se enlazan con aria-describedby (así un lector
- * de pantalla dice «Contraseña, campo obligatorio… Mínimo 8 caracteres»).
+ * Label + control + hint/error. The control's accessible name is only the
+ * label; hint and error are linked with aria-describedby (so a screen reader
+ * says "Contraseña, required… Mínimo 8 caracteres").
  */
 export function Field({
   label,
@@ -34,7 +34,7 @@ export function Field({
   required?: boolean;
   hint?: ReactNode;
   error?: ReactNode;
-  /** Un control, o una función que recibe los atributos ARIA para controles compuestos (p. ej. prefijo + input). */
+  /** A control, or a function receiving the ARIA attributes for composite controls (e.g. prefix + input). */
   children: ReactNode | ((aria: FieldAria) => ReactNode);
   className?: string;
 }) {
@@ -55,7 +55,7 @@ export function Field({
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium">
           {label}
-          {/* El asterisco es visual; la obligatoriedad se anuncia con aria-required. */}
+          {/* The asterisk is visual; required-ness is announced with aria-required. */}
           {required && (
             <span className="text-red-500" aria-hidden>
               {" "}
@@ -92,7 +92,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   );
 }
 
-/** Control segmentado (Día / Semana / Mes…). */
+/** Segmented control (Día / Semana / Mes…). */
 export function Segmented<T extends string>({
   value,
   onChange,
@@ -125,7 +125,7 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Interruptor accesible (role="switch"). */
+/** Accessible toggle (role="switch"). */
 export function Switch({
   checked,
   onChange,
@@ -160,7 +160,7 @@ export function Switch({
   );
 }
 
-/** Texto a céntimos: "30", "30.5" o "30,50" → 3050. Devuelve NaN si no es un monto. */
+/** Text to cents: "30", "30.5" or "30,50" → 3050. Returns NaN if it is not an amount. */
 export function parseSoles(v: string): number {
   const n = Number(v.replace(",", ".").trim());
   return v.trim() === "" || !Number.isFinite(n) ? NaN : Math.round(n * 100);
@@ -168,7 +168,7 @@ export function parseSoles(v: string): number {
 
 export const centsToInput = (c: number) => (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2));
 
-/** Chip conmutable para filtros. */
+/** Toggle chip for filters. */
 export function Chip({
   active,
   color,

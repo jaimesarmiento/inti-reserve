@@ -6,13 +6,13 @@ import { bookings, customers, services, staff, staffServices } from "./db/schema
 import type { BusinessRow } from "./middleware/session";
 
 /**
- * Lógica de reservas compartida por la página pública y el panel.
- * Todas las funciones corren dentro de withTenant (RLS activo).
+ * Booking logic shared by the public page and the panel.
+ * Every function runs inside withTenant (RLS active).
  */
 
 export type BookingRow = typeof bookings.$inferSelect;
 
-/** Fila de la base de datos → forma del dominio compartido (instantes ISO en UTC). */
+/** Database row → shared domain shape (ISO instants in UTC). */
 export function toBooking(row: BookingRow): Booking {
   return {
     id: row.id,
@@ -31,7 +31,7 @@ export function toBooking(row: BookingRow): Booking {
   };
 }
 
-/** Profesionales activos que realizan el servicio (opcionalmente, solo uno). */
+/** Active staff members who perform the service (optionally just one). */
 export async function staffForService(tx: Tx, serviceId: string, staffId?: string): Promise<string[]> {
   const rows = await tx
     .select({ id: staff.id })
@@ -50,12 +50,12 @@ export type BookingOutcome =
 const UNAVAILABLE = "Ese horario ya no está disponible. Elige otro, por favor.";
 
 /**
- * Crea una reserva. Valida servicio, profesional, horario laboral, descansos y
- * anticipación; la superposición con otras citas la garantiza en última
- * instancia la exclusion constraint (ver `isOverlapError`).
+ * Creates a booking. Validates service, staff member, working hours, time off
+ * and notice; overlap with other bookings is ultimately guaranteed by the
+ * exclusion constraint (see `isOverlapError`).
  *
- * Desde el panel (`fromPanel`) se pueden agendar servicios ocultos y sin
- * anticipación mínima (llamadas, clientes sin cita).
+ * From the panel (`fromPanel`) hidden services can be booked and there is no
+ * minimum notice (phone calls, walk-ins).
  */
 export async function createBooking(
   tx: Tx,
@@ -94,7 +94,7 @@ export async function createBooking(
       set: {
         name: input.customer.name,
         marketingConsent: sql`excluded.marketing_consent`,
-        // Conserva la fecha del primer consentimiento; si lo retira, se borra.
+        // Keep the date of the first consent; clear it if consent is withdrawn.
         consentAt: sql`case when excluded.marketing_consent then coalesce(${customers.consentAt}, excluded.consent_at) else null end`,
       },
     })
@@ -119,7 +119,7 @@ export async function createBooking(
   return { kind: "created", booking: toBooking(row!) };
 }
 
-/** Mueve una cita a otro horario o profesional, validando que el nuevo hueco esté libre. */
+/** Moves a booking to another time or staff member, checking the new slot is free. */
 export async function rescheduleBooking(
   tx: Tx,
   business: BusinessRow,
@@ -137,7 +137,7 @@ export async function rescheduleBooking(
     return { kind: "not_found", message: "El profesional no realiza este servicio" };
   }
 
-  // La duración se conserva de la cita original (quedó congelada al reservar).
+  // Keep the original booking's duration (it was frozen at booking time).
   const durationMin = Math.round((current.endsAt.getTime() - current.startsAt.getTime()) / 60_000);
   const startsAt = new Date(to.startsAt);
   const date = localDateOf(startsAt.getTime(), business.timeZone);
@@ -160,5 +160,5 @@ export async function rescheduleBooking(
   return { kind: "created", booking: toBooking(row!) };
 }
 
-/** ¿El error es la exclusion constraint (otra cita ocupó el horario al mismo tiempo)? */
+/** Is the error the exclusion constraint (another booking took the slot at the same time)? */
 export const isOverlapError = (err: unknown) => pgErrorCode(err) === EXCLUSION_VIOLATION;

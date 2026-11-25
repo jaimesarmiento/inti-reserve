@@ -1,6 +1,6 @@
 /**
- * Utilidades de zona horaria sin dependencias, basadas en Intl.
- * Las fechas locales se representan como "YYYY-MM-DD" y las horas como "HH:MM".
+ * Dependency-free time zone utilities built on Intl.
+ * Local dates are "YYYY-MM-DD" strings and wall times are "HH:MM".
  */
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -45,7 +45,7 @@ function wallParts(utcMs: number, timeZone: string): WallParts {
   };
 }
 
-/** Diferencia (ms) entre la hora local de `timeZone` y UTC en el instante dado. */
+/** Offset (ms) between `timeZone` wall time and UTC at the given instant. */
 export function tzOffsetMs(utcMs: number, timeZone: string): number {
   const p = wallParts(utcMs, timeZone);
   const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
@@ -54,14 +54,14 @@ export function tzOffsetMs(utcMs: number, timeZone: string): number {
 
 export function parseLocalDate(date: string): { year: number; month: number; day: number } {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!m) throw new Error(`Fecha inválida: ${date}`);
+  if (!m) throw new Error(`Invalid local date: ${date}`);
   return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
 }
 
-/** "HH:MM" → minutos desde medianoche. Acepta "24:00" como fin del día. */
+/** "HH:MM" → minutes since midnight. Accepts "24:00" as end of day. */
 export function parseHHMM(time: string): number {
   const m = /^([01]\d|2[0-3]):([0-5]\d)$|^(24):(00)$/.exec(time);
-  if (!m) throw new Error(`Hora inválida: ${time}`);
+  if (!m) throw new Error(`Invalid time: ${time}`);
   return Number(m[1] ?? m[3]) * 60 + Number(m[2] ?? m[4]);
 }
 
@@ -69,7 +69,7 @@ export function formatHHMM(minutesOfDay: number): string {
   return `${pad(Math.floor(minutesOfDay / 60))}:${pad(minutesOfDay % 60)}`;
 }
 
-/** Convierte una fecha y minutos desde medianoche (hora local del negocio) a epoch ms UTC. */
+/** Converts a date and minutes since midnight (business-local) to UTC epoch ms. */
 export function zonedToUtc(date: string, minutesOfDay: number, timeZone: string): number {
   const { year, month, day } = parseLocalDate(date);
   const guess = Date.UTC(year, month - 1, day, 0, minutesOfDay);
@@ -87,13 +87,13 @@ export function localTimeOf(utcMs: number, timeZone: string): string {
   return `${pad(p.hour)}:${pad(p.minute)}`;
 }
 
-/** Minutos desde la medianoche local. */
+/** Minutes since local midnight. */
 export function localMinutesOf(utcMs: number, timeZone: string): number {
   const p = wallParts(utcMs, timeZone);
   return p.hour * 60 + p.minute;
 }
 
-/** 0 = domingo … 6 = sábado. */
+/** 0 = Sunday … 6 = Saturday. */
 export function weekdayOf(date: string): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
   const { year, month, day } = parseLocalDate(date);
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -105,7 +105,7 @@ export function addDays(date: string, days: number): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
-/** Diferencia en días calendario entre dos fechas locales (b - a). */
+/** Difference in calendar days between two local dates (b - a). */
 export function daysBetween(a: string, b: string): number {
   const pa = parseLocalDate(a);
   const pb = parseLocalDate(b);

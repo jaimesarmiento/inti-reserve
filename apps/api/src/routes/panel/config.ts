@@ -17,7 +17,7 @@ import { bookings, businesses, services, staff, staffServices, timeOff, workingH
 import { validate } from "../../lib/validate";
 import { requireRole, type PanelEnv } from "../../middleware/session";
 
-/** Solo dueño y administrador cambian la configuración; todos pueden leerla. */
+/** Only owner and admin change the configuration; everyone can read it. */
 const canEdit = requireRole("owner", "admin");
 
 type ServiceRow = typeof services.$inferSelect;
@@ -34,7 +34,7 @@ const toService = (s: ServiceRow): Service & { id: string } => ({
 
 export type StaffOut = StaffMember & { active: boolean; hasAccount: boolean };
 
-/** Equipo del negocio con sus servicios y horario semanal (forma del dominio compartido). */
+/** The business's team with services and weekly hours (shared domain shape). */
 async function loadStaff(tx: Tx): Promise<StaffOut[]> {
   const [rows, links, hours] = await Promise.all([
     tx.select().from(staff).orderBy(asc(staff.createdAt)),
@@ -61,7 +61,7 @@ async function loadStaff(tx: Tx): Promise<StaffOut[]> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** ¿Todos los IDs son servicios de este negocio? (RLS solo deja ver los propios.) */
+/** Are all IDs services of this business? (RLS only exposes its own.) */
 async function servicesExist(tx: Tx, ids: string[]): Promise<boolean> {
   if (ids.length === 0) return true;
   if (!ids.every((id) => UUID.test(id))) return false;
@@ -69,7 +69,7 @@ async function servicesExist(tx: Tx, ids: string[]): Promise<boolean> {
   return rows.length === new Set(ids).size;
 }
 
-/** Reemplaza servicios y horario del profesional por los recibidos. */
+/** Replaces the staff member's services and hours with the given ones. */
 async function writeStaffDetails(tx: Tx, businessId: string, staffId: string, input: StaffInput) {
   await tx.delete(staffServices).where(eq(staffServices.staffId, staffId));
   if (input.serviceIds.length) {
@@ -89,7 +89,7 @@ async function writeStaffDetails(tx: Tx, businessId: string, staffId: string, in
 }
 
 export const configRoutes = new Hono<PanelEnv>()
-  // ---- Negocio ----
+  // ---- Business ----
   .get("/business", (c) => {
     const {
       id,
@@ -145,7 +145,7 @@ export const configRoutes = new Hono<PanelEnv>()
     }
   })
 
-  // ---- Servicios ----
+  // ---- Services ----
   .get("/services", async (c) => {
     const rows = await withTenant(c.get("business").id, (tx) => tx.select().from(services).orderBy(asc(services.name)));
     return c.json({ services: rows.map(toService) });
@@ -165,7 +165,7 @@ export const configRoutes = new Hono<PanelEnv>()
 
   .patch("/services/:id", canEdit, validate("json", serviceInputSchema), async (c) => {
     const input = c.req.valid("json");
-    // Las citas ya reservadas conservan su precio y duración: quedaron congelados al reservar.
+    // Existing bookings keep their price and duration: they were frozen at booking time.
     const [row] = await withTenant(c.get("business").id, (tx) =>
       tx
         .update(services)
@@ -181,7 +181,7 @@ export const configRoutes = new Hono<PanelEnv>()
     return c.json({ service: toService(row) });
   })
 
-  // ---- Equipo y horarios ----
+  // ---- Team and working hours ----
   .get("/staff", async (c) => {
     const list = await withTenant(c.get("business").id, loadStaff);
     return c.json({ staff: list });
@@ -237,7 +237,7 @@ export const configRoutes = new Hono<PanelEnv>()
     return c.json({ staff: result.staff });
   })
 
-  // ---- Descansos ----
+  // ---- Time off ----
   .get("/time-off", async (c) => {
     const rows = await withTenant(c.get("business").id, (tx) =>
       tx.select().from(timeOff).where(gt(timeOff.endsAt, new Date())).orderBy(asc(timeOff.startsAt)),
@@ -271,7 +271,7 @@ export const configRoutes = new Hono<PanelEnv>()
           reason: input.reason,
         })
         .returning();
-      // Citas activas que caen dentro del descanso: el negocio debe reprogramarlas.
+      // Active bookings inside the time off: the business must reschedule them.
       const conflicts = await tx
         .select({ id: bookings.id })
         .from(bookings)

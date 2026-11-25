@@ -20,9 +20,9 @@ import type { PanelEnv } from "../../middleware/session";
 const OVERLAP = "Alguien acaba de ocupar ese horario. Elige otro, por favor.";
 
 /**
- * Agenda del panel: citas, disponibilidad, alta desde el panel, cambios de
- * estado y reprogramación. Un profesional con rol "staff" solo puede modificar
- * sus propias citas; dueño y administrador, todas.
+ * Panel agenda: bookings, availability, creating from the panel, status
+ * changes and rescheduling. A "staff" role can only modify their own bookings;
+ * owner and admin can modify all of them.
  */
 export const agendaRoutes = new Hono<PanelEnv>()
   .get("/bookings", validate("query", dateRangeQuerySchema), async (c) => {
@@ -50,7 +50,7 @@ export const agendaRoutes = new Hono<PanelEnv>()
         const [service] = await tx.select().from(services).where(eq(services.id, serviceId));
         if (!service) return null;
         let durationMin = service.durationMin;
-        // Al reprogramar se usa la duración congelada de la cita, no la actual del servicio.
+        // When rescheduling, use the booking's frozen duration, not the service's current one.
         if (excludeBookingId) {
           const [b] = await tx.select().from(bookings).where(eq(bookings.id, excludeBookingId));
           if (b) durationMin = Math.round((b.endsAt.getTime() - b.startsAt.getTime()) / 60_000);
@@ -105,7 +105,7 @@ export const agendaRoutes = new Hono<PanelEnv>()
       const next: Partial<typeof bookings.$inferInsert> = { updatedAt: new Date() };
       if (patch.depositPaid !== undefined) {
         next.depositPaid = patch.depositPaid;
-        // Recibir el adelanto confirma la cita.
+        // Receiving the deposit confirms the booking.
         if (patch.depositPaid && current.status === "pending_deposit" && !patch.status) next.status = "confirmed";
       }
       if (patch.status) next.status = patch.status;

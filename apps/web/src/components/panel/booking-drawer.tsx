@@ -9,14 +9,14 @@ import { Dialog } from "@/components/ui/dialog";
 import { formatDateLong, formatTime, whatsappLink } from "@/lib/utils";
 import { useLookups, usePanelActions, usePanelData, useUpdateBooking } from "./panel-context";
 
-/** Panel lateral con el detalle de una cita y sus acciones. */
+/** Side panel with a booking's details and actions. */
 export function BookingDrawer({
   booking,
   onChange,
   onClose,
 }: {
   booking: Booking | null;
-  /** Recibe la cita actualizada tras cada acción, para no mostrar un estado viejo. */
+  /** Receives the updated booking after each action, so it never shows stale state. */
   onChange: (b: Booking) => void;
   onClose: () => void;
 }) {
@@ -60,7 +60,7 @@ function DrawerBody({
   const service = lookups.services.get(booking.serviceId);
   const staff = lookups.staff.get(booking.staffId);
 
-  // Historial del resumen de clientes (calculado por la API sobre todas sus citas).
+  // History from the customer summary (computed by the API over all their bookings).
   const visits = customer?.visits ?? 0;
   const noShows = customer?.noShows ?? 0;
   const open = booking.status === "confirmed" || booking.status === "pending_deposit";

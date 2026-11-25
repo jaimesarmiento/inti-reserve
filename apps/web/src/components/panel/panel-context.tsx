@@ -6,24 +6,24 @@ import { isDemo } from "@/lib/mode";
 import { BookingDrawer } from "./booking-drawer";
 import { BookingForm, type BookingFormIntent } from "./booking-form";
 
-/** Datos de configuración del negocio que usan todas las pantallas del panel. */
+/** Business configuration data used by every panel screen. */
 export function usePanelData() {
   return useQuery({ queryKey: ["dashboard"], queryFn: api.getDashboard });
 }
 
-/** Cuenta con sesión (solo con la API real; en el demo no hay cuenta). */
+/** Signed-in account (real API only; the demo has no account). */
 export function useAccount() {
   return useQuery({ queryKey: ["me"], queryFn: accountApi.me, enabled: !isDemo(), staleTime: 5 * 60_000 });
 }
 
-/** Rol del usuario en el negocio activo. En el demo se navega como dueño. */
+/** The user's role in the active business. The demo browses as owner. */
 export function useRole(): StaffRole {
   const { data } = useAccount();
   if (isDemo()) return "owner";
   return data?.businesses[0]?.role ?? "staff";
 }
 
-/** Dueño y administrador cambian la configuración; un profesional solo la ve. */
+/** Owner and admin change the configuration; a staff member can only view it. */
 export const useCanManage = () => useRole() !== "staff";
 
 export function useLookups(state: PanelState | undefined) {
@@ -58,10 +58,10 @@ export function usePanelActions() {
   return ctx;
 }
 
-/** Monta los diálogos compartidos (nueva cita, reprogramar, detalle) una sola vez. */
+/** Mounts the shared dialogs (new booking, reschedule, details) once. */
 export function PanelProvider({ children }: { children: ReactNode }) {
   const [form, setForm] = useState<BookingFormIntent | null>(null);
-  // La cita abierta se guarda entera: puede venir de cualquier rango de la agenda.
+  // The open booking is stored whole: it can come from any agenda range.
   const [details, setDetails] = useState<Booking | null>(null);
 
   const actions = useMemo<PanelActions>(

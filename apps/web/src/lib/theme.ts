@@ -21,7 +21,7 @@ function read(): { mode: ThemeMode; palette: Palette } {
 
 let snapshot = typeof window === "undefined" ? { mode: "light" as ThemeMode, palette: "inti" as Palette } : read();
 
-/** Aplica tema y paleta al <html>. Se llama al arrancar, antes del primer render. */
+/** Applies theme and palette to <html>. Called at startup, before the first render. */
 export function applyTheme() {
   snapshot = read();
   const root = document.documentElement;

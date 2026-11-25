@@ -27,7 +27,7 @@ export type PanelEnv = {
   };
 };
 
-/** Exige una sesión válida de Better Auth (cookie). Responde 401 si no hay. */
+/** Requires a valid Better Auth session (cookie). Answers 401 otherwise. */
 export const requireAuth = createMiddleware<{ Variables: { user: AuthUser } }>(async (c, next) => {
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ error: "Inicia sesión para continuar" }, 401);
@@ -36,7 +36,7 @@ export const requireAuth = createMiddleware<{ Variables: { user: AuthUser } }>(a
   await next();
 });
 
-/** Membresías activas del usuario. RLS solo le deja ver las suyas (política staff_own_membership). */
+/** The user's active memberships. RLS only shows their own (staff_own_membership policy). */
 export function membershipsOf(userId: string) {
   return withUser(userId, (tx) =>
     tx
@@ -47,9 +47,9 @@ export function membershipsOf(userId: string) {
 }
 
 /**
- * Resuelve el negocio activo y el rol del usuario. Si pertenece a varios
- * negocios, el cliente elige con la cabecera `X-Business-Id`.
- * 403 si no pertenece a ninguno (el frontend lo lleva al alta de negocio).
+ * Resolves the active business and the user's role. If they belong to several
+ * businesses, the client picks one with the `X-Business-Id` header.
+ * 403 if they belong to none (the frontend sends them to onboarding).
  */
 export const requireBusiness = createMiddleware<PanelEnv>(async (c, next) => {
   const user = c.get("user");
@@ -66,7 +66,7 @@ export const requireBusiness = createMiddleware<PanelEnv>(async (c, next) => {
   await next();
 });
 
-/** Restringe una ruta a ciertos roles (p. ej. solo dueño y administrador cambian la configuración). */
+/** Restricts a route to some roles (e.g. only owner and admin change the configuration). */
 export const requireRole = (...roles: StaffRole[]) =>
   createMiddleware<PanelEnv>(async (c, next) => {
     if (!roles.includes(c.get("membership").role)) {

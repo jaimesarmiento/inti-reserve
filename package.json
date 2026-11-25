@@ -1,7 +1,7 @@
 {
   "name": "inti-reserve",
   "private": true,
-  "description": "Inti Reserve: reservas y recuperación de clientes para negocios de belleza",
+  "description": "Inti Reserve: online booking and customer retention for beauty businesses",
   "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=22"

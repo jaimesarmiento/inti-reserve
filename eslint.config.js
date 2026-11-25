@@ -23,7 +23,7 @@ export default tseslint.config(
 
   {
     rules: {
-      // `_` marca a propósito un valor que no se usa (p. ej. al desestructurar para omitir campos).
+      // `_` marks an intentionally unused value (e.g. when destructuring to omit fields).
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" },
@@ -33,13 +33,13 @@ export default tseslint.config(
     },
   },
 
-  // Backend y paquete compartido: Node.
+  // Backend, shared package and tooling: Node.
   {
     files: ["apps/api/**/*.ts", "packages/shared/**/*.ts", "apps/web/e2e/**/*.ts", "**/*.config.{js,ts}"],
     languageOptions: { globals: globals.node },
   },
 
-  // Frontend: React, hooks y accesibilidad (WCAG) en el propio JSX.
+  // Frontend: React, hooks and accessibility (WCAG) checked in the JSX itself.
   {
     files: ["apps/web/src/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
@@ -51,6 +51,6 @@ export default tseslint.config(
     ...jsxA11y.flatConfigs.strict,
   },
 
-  // Desactiva reglas de estilo que ya resuelve Prettier. Siempre al final.
+  // Turns off style rules Prettier already handles. Always last.
   prettier,
 );

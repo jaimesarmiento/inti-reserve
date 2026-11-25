@@ -4,8 +4,8 @@ const PORT = 4173;
 const CI = !!process.env.CI;
 
 /**
- * Tests e2e del prototipo: flujos completos en un navegador real y revisión
- * automática de accesibilidad con axe (WCAG 2.2 AA) en cada pantalla.
+ * E2E tests: full flows in a real browser and automated accessibility audits
+ * with axe (WCAG 2.2 AA) on every screen.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -21,18 +21,18 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
-    { name: "celular", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: [
     {
-      // Puerto propio para no chocar con `pnpm dev` (5173). Vite reenvía /api a :3000.
+      // Own port so it does not clash with `pnpm dev` (5173). Vite proxies /api to :3000.
       command: `pnpm exec vite --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !CI,
       timeout: 60_000,
     },
-    // Con E2E_API=1 también se levanta la API real (necesita Postgres migrado y DATABASE_URL).
+    // With E2E_API=1 the real API is started too (needs a migrated Postgres and DATABASE_URL).
     ...(process.env.E2E_API
       ? [
           {
@@ -40,7 +40,7 @@ export default defineConfig({
             url: "http://localhost:3000/api/health",
             reuseExistingServer: !CI,
             timeout: 60_000,
-            // La API debe confiar en el origen de los tests (además del de desarrollo).
+            // The API must trust the tests' origin (besides the development one).
             env: { PORT: "3000", WEB_ORIGIN: `http://localhost:${PORT},http://localhost:5173` },
           },
         ]

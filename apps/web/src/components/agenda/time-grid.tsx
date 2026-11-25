@@ -34,7 +34,7 @@ export const EVENT_STYLE: Record<Booking["status"], string> = {
   cancelled: "border-line bg-soft text-subtle",
 };
 
-/** Rango horario visible: del inicio más temprano al cierre más tardío de cualquier profesional. */
+/** Visible hour range: from the earliest start to the latest close of any staff member. */
 export function visibleHours(staff: StaffMember[]): { startMin: number; endMin: number } {
   let start = 24 * 60;
   let end = 0;
@@ -48,7 +48,7 @@ export function visibleHours(staff: StaffMember[]): { startMin: number; endMin: 
   return { startMin: Math.floor(start / 60) * 60, endMin: Math.ceil(end / 60) * 60 };
 }
 
-/** Asigna carriles a eventos superpuestos para mostrarlos lado a lado. */
+/** Assigns lanes to overlapping events so they render side by side. */
 function layoutLanes(items: Booking[]): Map<string, { lane: number; lanes: number }> {
   const sorted = [...items].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const result = new Map<string, { lane: number; lanes: number }>();
@@ -102,7 +102,7 @@ export function TimeGrid({
   return (
     <div className="overflow-x-auto">
       <div style={{ minWidth: minColWidth ? columns.length * minColWidth + 56 : undefined }}>
-        {/* Encabezados */}
+        {/* Headers */}
         <div
           className="sticky top-0 z-10 grid border-b border-line bg-surface"
           style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(0, 1fr))` }}
@@ -115,7 +115,7 @@ export function TimeGrid({
           ))}
         </div>
 
-        {/* Cuerpo */}
+        {/* Body */}
         <div className="grid" style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(0, 1fr))` }}>
           <div className="relative" style={{ height }}>
             {hourMarks.slice(0, -1).map((m) => (
@@ -151,10 +151,10 @@ export function TimeGrid({
             return (
               <div key={col.key} className="bg-stripes relative border-l border-line" style={{ height }}>
                 {/*
-                 * Horario laboral (lo demás queda a rayas). Cada tramo es un botón:
-                 * con el mouse se agenda en la hora donde se hace clic; con teclado
-                 * (detail === 0) se propone el inicio del tramo y el formulario
-                 * muestra los horarios libres.
+                 * Working hours (everything else is striped). Each range is a button:
+                 * with the mouse it books at the clicked time; with the keyboard
+                 * (detail === 0) it proposes the range start and the form lists
+                 * the free slots.
                  */}
                 {ranges.map((r) => {
                   const from = Math.max(r.start, hours.startMin);
@@ -177,7 +177,7 @@ export function TimeGrid({
                     />
                   );
                 })}
-                {/* Líneas de hora */}
+                {/* Hour lines */}
                 {hourMarks.slice(1, -1).map((m) => (
                   <div
                     key={m}
@@ -185,7 +185,7 @@ export function TimeGrid({
                     style={{ top: top(m) }}
                   />
                 ))}
-                {/* Descansos */}
+                {/* Time off */}
                 {offs.map((t) => {
                   const s = Math.max(toMin(t.startsAt), hours.startMin);
                   const e = Math.min(toMin(t.endsAt), hours.endMin);
@@ -200,7 +200,7 @@ export function TimeGrid({
                     </div>
                   );
                 })}
-                {/* Citas */}
+                {/* Bookings */}
                 {events.map((b) => {
                   const s = toMin(b.startsAt);
                   const e = toMin(b.endsAt);
@@ -238,7 +238,7 @@ export function TimeGrid({
                     </button>
                   );
                 })}
-                {/* Ahora */}
+                {/* Now */}
                 {nowMin >= hours.startMin && nowMin <= hours.endMin && (
                   <div
                     className="pointer-events-none absolute inset-x-0 z-20 flex items-center"

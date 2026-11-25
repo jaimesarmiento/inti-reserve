@@ -7,7 +7,7 @@ import { db, withTenant } from "../db/client";
 import { businesses, services, staff, staffServices } from "../db/schema";
 import { validate } from "../lib/validate";
 
-/** Rutas públicas: lo que ve el cliente final, sin cuenta. */
+/** Public routes: what the end customer sees, without an account. */
 export const publicRoutes = new Hono();
 
 async function findBusiness(slug: string) {
@@ -30,7 +30,7 @@ publicRoutes.get("/:slug", async (c) => {
       serviceIds: links.filter((l) => l.staffId === s.id).map((l) => l.serviceId),
     }));
     return {
-      // Solo servicios que algún profesional activo realiza: si no, el cliente no tendría horarios.
+      // Only services some active staff member performs: otherwise the customer would get no slots.
       services: serviceRows
         .filter((s) => staffOut.some((st) => st.serviceIds.includes(s.id)))
         .map(({ businessId: _b, createdAt: _c, ...s }) => s),
@@ -38,7 +38,7 @@ publicRoutes.get("/:slug", async (c) => {
     };
   });
 
-  // Datos públicos del negocio: sin fechas internas. Las reglas de reserva las usa la página para mostrar horarios.
+  // Public business data, without internal timestamps. The page uses the booking rules to display slots.
   const {
     id,
     slug,

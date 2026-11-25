@@ -8,7 +8,7 @@ export function cn(...inputs: ClassValue[]) {
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function formatDateLong(date: string, timeZone: string): string {
-  // Mediodía UTC evita que el día "salte" al formatear en otra zona.
+  // Using noon UTC keeps the day from shifting when formatting in another time zone.
   const d = new Date(`${date}T12:00:00Z`);
   return capitalize(
     new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long", timeZone }).format(d),

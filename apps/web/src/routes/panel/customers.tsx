@@ -16,7 +16,7 @@ type Filter = "all" | "regular" | "no_show" | "no_consent";
 
 const prettyPhone = (p: string) => p.replace(/^\+51(\d{3})(\d{3})(\d{3})$/, "+51 $1 $2 $3");
 
-export function ClientesPage() {
+export function CustomersPage() {
   const { data: state } = usePanelData();
   const { data = [], isLoading } = useQuery({ queryKey: ["customers"], queryFn: api.listCustomers });
   const [q, setQ] = useState("");
@@ -87,7 +87,7 @@ export function ClientesPage() {
           <p className="p-10 text-center text-muted">Ningún cliente coincide con la búsqueda.</p>
         ) : (
           <>
-            {/* Escritorio: tabla */}
+            {/* Desktop: table */}
             <table className="hidden w-full text-sm md:table">
               <thead>
                 <tr className="border-b border-dashed border-line text-left text-xs text-muted">
@@ -125,7 +125,7 @@ export function ClientesPage() {
               </tbody>
             </table>
 
-            {/* Celular: tarjetas */}
+            {/* Mobile: cards */}
             <ul className="divide-y divide-line md:hidden">
               {rows.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 p-4">

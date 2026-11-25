@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import type { z } from "zod";
 
-/** zValidator con errores legibles: `{ error, fields: { "customer.phone": "…" } }` y estado 400. */
+/** zValidator with readable errors: `{ error, fields: { "customer.phone": "…" } }` and status 400. */
 export const validate = <T extends "json" | "query", S extends z.ZodType>(target: T, schema: S) =>
   zValidator(target, schema, (result, c) => {
     if (result.success) return;

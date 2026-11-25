@@ -1,8 +1,8 @@
--- Configuración inicial de la base local de Inti Reserve.
--- Ejecutar una vez como superusuario (postgres). Es idempotente.
+-- Initial setup of the local Inti Reserve database.
+-- Run once as a superuser (postgres). Idempotent.
 --
--- El rol `inti` NO es superusuario: así Row Level Security se aplica de verdad
--- (las tablas usan FORCE ROW LEVEL SECURITY, que también obliga al dueño).
+-- The `inti` role is NOT a superuser, so Row Level Security really applies
+-- (tables use FORCE ROW LEVEL SECURITY, which also binds the table owner).
 
 SELECT 'CREATE ROLE inti LOGIN PASSWORD ''inti'''
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'inti')

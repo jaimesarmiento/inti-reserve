@@ -42,7 +42,7 @@ export function CardHeader({
   );
 }
 
-/** Tarjeta de KPI al estilo "número grande + ícono en círculo". */
+/** KPI card: "big number + icon in a circle". */
 export function StatCard({
   icon,
   label,

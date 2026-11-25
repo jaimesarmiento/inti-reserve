@@ -1,90 +1,92 @@
 # Inti Reserve
 
-Reservas en línea y clientes que vuelven, para barberías y salones de belleza en Perú.
+Online booking and returning customers for barbershops and beauty salons in Peru.
 
-> No es solo un calendario: ayuda al negocio a llenar su agenda, reducir ausencias y recuperar a los clientes a los que ya les toca volver.
+> Not just a calendar: it helps a business fill its agenda, reduce no-shows and win back the customers who are due for their next visit.
 
-## Estado
+The product (UI, URLs, messages) is in Spanish for its Peruvian users; the code, tests and docs are in English.
 
-App funcional de punta a punta: un negocio se registra, configura servicios y horarios, comparte su enlace y recibe reservas reales (API + Postgres). También hay un **modo demo** en `/demo`, con un negocio de ejemplo y datos simulados en el navegador, para mostrarla sin crear cuenta.
+## Status
 
-| Pieza                                                                           | Estado                        |
-| ------------------------------------------------------------------------------- | ----------------------------- |
-| Registro, inicio de sesión y alta del negocio (`/registro`, `/entrar`, `/alta`) | ✅ con e2e contra la API      |
-| Página pública de reservas (`/:slug`)                                           | ✅ API real y demo            |
-| Panel: agenda, citas, clientes, por volver, servicios, equipo, ajustes          | ✅ API real y demo, con roles |
-| Disponibilidad, zonas horarias y "volver a reservar" (`packages/shared`)        | ✅ con tests                  |
-| Postgres multi-tenant: exclusion constraint + RLS                               | ✅ con tests de integración   |
-| Invitar profesionales, recuperar contraseña, recordatorios por WhatsApp         | ⏳ pendiente                  |
+Working end to end: a business signs up, sets up services and working hours, shares its link and receives real bookings (API + Postgres). There is also a **demo mode** at `/demo`, with a sample business and simulated data in the browser, to show the product without an account.
+
+| Piece                                                                    | Status                           |
+| ------------------------------------------------------------------------ | -------------------------------- |
+| Sign-up, login and business onboarding (`/registro`, `/entrar`, `/alta`) | ✅ with e2e against the API      |
+| Public booking page (`/:slug`)                                           | ✅ real API and demo             |
+| Panel: agenda, bookings, customers, rebooking, services, team, settings  | ✅ real API and demo, with roles |
+| Availability, time zones and rebooking suggestions (`packages/shared`)   | ✅ with tests                    |
+| Multi-tenant Postgres: exclusion constraint + RLS                        | ✅ with integration tests        |
+| Team invitations, password reset, WhatsApp reminders                     | ⏳ pending                       |
 
 ## Stack
 
-- **Monorepo** pnpm workspaces, TypeScript en todo.
-- **`apps/web`**: React 19 + Vite + TanStack Router + TanStack Query + Tailwind v4, componentes al estilo shadcn/ui (código propio en `src/components/ui`).
-- **`apps/api`**: Hono + Zod + Drizzle ORM + PostgreSQL.
-- **`packages/shared`**: tipos de dominio, esquemas Zod y lógica pura (disponibilidad, zonas horarias, sugerencias de nueva visita), usada por la API y el frontend.
+- **Monorepo** with pnpm workspaces, TypeScript everywhere.
+- **`apps/web`**: React 19 + Vite + TanStack Router + TanStack Query + Tailwind v4, shadcn/ui-style components (owned code in `src/components/ui`).
+- **`apps/api`**: Hono + Zod + Drizzle ORM + PostgreSQL + Better Auth.
+- **`packages/shared`**: domain types, Zod schemas and pure logic (availability, time zones, rebooking suggestions) used by both the API and the frontend.
 
-## Decisiones técnicas clave
+## Key technical decisions
 
-- **Cero reservas dobles, garantizado por la base de datos.** `bookings_no_overlap` es una _exclusion constraint_ (`btree_gist` + `tstzrange`). Si dos clientes confirman el mismo horario a la vez, la segunda inserción falla (`23P01`) y la API responde 409. Ver `apps/api/drizzle/0001_constraints_and_rls.sql` y su test de concurrencia.
-- **Autenticación:** Better Auth (correo y contraseña, sesión en cookie httpOnly, límite de intentos). Better Auth solo identifica al usuario; su negocio y rol salen de `staff.user_id`. Roles: dueño y administrador configuran el negocio; un profesional ve todo y solo modifica sus propias citas.
-- **Multi-tenancy en tres capas:** filtros por negocio en la API, FK compuestas `(business_id, id)` y Row Level Security con `app.business_id` fijado por transacción (`withTenant`).
-- **Zonas horarias:** instantes en `timestamptz` (UTC); horarios laborales en hora local del negocio (`America/Lima` por defecto, sin fijarla en el código).
-- **Precio congelado en la reserva:** cambiar el precio de un servicio no altera citas pasadas.
-- **Consentimiento explícito** (Ley 29733): la casilla de avisos viene desmarcada y solo se sugieren nuevas visitas a quienes aceptaron.
+- **Zero double bookings, guaranteed by the database.** `bookings_no_overlap` is an _exclusion constraint_ (`btree_gist` + `tstzrange`). If two customers confirm the same slot at once, the second insert fails (`23P01`) and the API answers 409. See `apps/api/drizzle/0001_constraints_and_rls.sql` and its concurrency test.
+- **Authentication:** Better Auth (email and password, httpOnly cookie session, rate limiting). Better Auth only identifies the user; their business and role come from `staff.user_id`. Roles: owner and admin configure the business; a staff member sees everything and only modifies their own bookings.
+- **Three-layer multi-tenancy:** API queries filter by business, composite FKs `(business_id, id)`, and Row Level Security with `app.business_id` set per transaction (`withTenant`).
+- **Time zones:** instants stored as `timestamptz` (UTC); working hours in the business's local time (`America/Lima` by default, never hard-coded).
+- **Price frozen at booking time:** changing a service's price does not alter past bookings.
+- **Explicit consent** (Peru's Law 29733): the notifications checkbox is unchecked by default and rebooking suggestions only include customers who opted in.
 
-## Desarrollo
+## Development
 
-Requisitos: Node 22+ y pnpm (`npm i -g pnpm`).
+Requirements: Node 22+ and pnpm (`npm i -g pnpm`).
 
 ```powershell
-pnpm install      # también instala los hooks de Git
-pnpm dev:api      # API en http://localhost:3000 (necesita la base de datos, ver abajo)
-pnpm dev:web      # app en http://localhost:5173 (/demo funciona sin API)
-pnpm check        # formato, lint, tipos y tests
-pnpm test:e2e     # flujos del prototipo + accesibilidad (axe), sin API
+pnpm install      # also installs the Git hooks
+pnpm dev:api      # API at http://localhost:3000 (needs the database, see below)
+pnpm dev:web      # app at http://localhost:5173 (/demo works without the API)
+pnpm check        # format, lint, types and tests
+pnpm test:e2e     # prototype flows + accessibility (axe), no API needed
 ```
 
-Convenciones de ramas, commits, tests y accesibilidad: ver [CONTRIBUTING.md](CONTRIBUTING.md).
+Branch, commit, testing and accessibility conventions: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### Base de datos (para la API)
+### Database (for the API)
 
-Opción A: PostgreSQL instalado en Windows (puerto 5432). Crea el rol `inti` (sin superusuario, para que RLS aplique) y la base, con la contraseña de `postgres`:
+Option A: PostgreSQL installed on Windows (port 5432). Create the `inti` role (not a superuser, so RLS applies) and the database, using the `postgres` password:
 
 ```powershell
 & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -f scripts/db-setup.sql
 ```
 
-Opción B: Docker (`pnpm db:up`, expone el puerto **5433**).
+Option B: Docker (`pnpm db:up`, exposes port **5433**).
 
-Luego:
+Then:
 
 ```powershell
-Copy-Item apps/api/.env.example apps/api/.env   # ajusta DATABASE_URL
+Copy-Item apps/api/.env.example apps/api/.env   # adjust DATABASE_URL
 pnpm db:migrate
 pnpm --filter @inti-reserve/api db:seed
 pnpm dev:api      # http://localhost:3000/api/health
 ```
 
-Con `DATABASE_URL` definido, `pnpm --filter @inti-reserve/api test` ejecuta los tests de integración (concurrencia, RLS, autenticación, roles y aislamiento entre negocios). El flujo completo en el navegador contra la API real se ejecuta con:
+With `DATABASE_URL` set, `pnpm --filter @inti-reserve/api test` runs the integration tests (concurrency, RLS, authentication, roles and tenant isolation). The full browser flow against the real API runs with:
 
 ```powershell
 $env:E2E_API = "1"; pnpm test:e2e
 ```
 
-Para borrar de tu base local los datos que dejan los tests: `scripts/db-limpiar-pruebas.sql`.
+To delete the data tests leave in your local database: `scripts/db-clean-test-data.sql`.
 
-### Frontend: API real o demo
+### Frontend: real API or demo
 
-Todas las pantallas usan `api` (`apps/web/src/lib/api`), que delega en `real.ts` (la API, con sesión en cookie) o en `demo.ts` (datos simulados en `localStorage`). `/demo` activa el modo demo y muestra un aviso; «Salir del demo» o iniciar sesión lo desactivan. En desarrollo, Vite reenvía `/api` al backend, así la cookie de sesión es del mismo origen.
+Every screen uses `api` (`apps/web/src/lib/api`), which delegates to `real.ts` (the API, with a cookie session) or `demo.ts` (simulated data in `localStorage`). `/demo` turns demo mode on and shows a notice; "Salir del demo" or signing in turns it off. In development Vite proxies `/api` to the backend, so the session cookie is same-origin.
 
 ### API
 
-| Prefijo             | Para                                                                     | Requiere                       |
-| ------------------- | ------------------------------------------------------------------------ | ------------------------------ |
-| `/api/public/:slug` | Página de reservas: negocio, disponibilidad y crear reserva              | Nada                           |
-| `/api/auth/*`       | Better Auth: `sign-up/email`, `sign-in/email`, `sign-out`, `get-session` | Nada                           |
-| `/api/account`      | `me`, `slug-disponible` y `onboarding` (crear el negocio)                | Sesión                         |
-| `/api/panel`        | Agenda, servicios, equipo y horarios, descansos, ajustes, clientes       | Sesión + pertenecer al negocio |
+| Prefix              | Purpose                                                                  | Requires                      |
+| ------------------- | ------------------------------------------------------------------------ | ----------------------------- |
+| `/api/public/:slug` | Booking page: business, availability and creating a booking              | Nothing                       |
+| `/api/auth/*`       | Better Auth: `sign-up/email`, `sign-in/email`, `sign-out`, `get-session` | Nothing                       |
+| `/api/account`      | `me`, `slug-availability` and `onboarding` (create the business)         | Session                       |
+| `/api/panel`        | Agenda, services, team and hours, time off, settings, customers          | Session + business membership |
 
-> RLS no aplica a superusuarios. En producción la API debe conectarse con un rol sin `SUPERUSER` ni `BYPASSRLS`.
+> RLS does not apply to superusers. In production the API must connect with a role without `SUPERUSER` or `BYPASSRLS`.

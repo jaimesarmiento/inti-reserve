@@ -23,7 +23,7 @@ type Step = "service" | "staff" | "time" | "details" | "done";
 
 interface Selection {
   service?: Service;
-  staffChoice?: string; // id o ANY
+  staffChoice?: string; // id or ANY
   date?: string;
   slot?: { staffId: string; startsAt: string };
 }
@@ -250,7 +250,7 @@ function TimeStep(props: {
       }),
   });
 
-  // Con "cualquier profesional", cada horario se asigna al primero libre.
+  // With "any staff member", each slot goes to the first free one.
   const slots = useMemo(() => {
     const byTime = new Map<string, string>();
     for (const s of data ?? []) for (const t of s.slots) if (!byTime.has(t)) byTime.set(t, s.staffId);
@@ -374,7 +374,7 @@ function DetailsStep(props: {
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  // Desmarcado por defecto: la Ley 29733 exige consentimiento expreso, no una casilla premarcada.
+  // Unchecked by default: Peru's Law 29733 requires explicit consent, not a pre-checked box.
   const [consent, setConsent] = useState(false);
   const [phoneError, setPhoneError] = useState<string>();
   const [conflict, setConflict] = useState<string>();

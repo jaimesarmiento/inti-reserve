@@ -7,8 +7,8 @@ import type { StaffOut } from "./panel/config";
 import { RUN, anonymous, at, closedWeek, nextWeekday, signUp, type Client } from "../test/http";
 
 /**
- * Tests de integración del panel contra un Postgres real (migraciones aplicadas
- * y un rol sin superusuario, para que RLS se aplique). Se omiten sin DATABASE_URL.
+ * Panel integration tests against a real Postgres (migrations applied and a
+ * non-superuser role, so RLS applies). Skipped without DATABASE_URL.
  */
 describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
   let owner: Client;
@@ -18,7 +18,7 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
   const tuesday = nextWeekday(2);
 
   beforeAll(async () => {
-    owner = await signUp("duena");
+    owner = await signUp("owner");
     const created = await owner.json("POST", "/api/account/onboarding", {
       businessName: "Salón de Prueba",
       slug,
@@ -39,7 +39,7 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
 
     const team = await owner.json<{ staff: StaffOut[] }>("GET", "/api/panel/staff");
     ownerStaffId = team.body.staff[0]!.id;
-    // Rosa hace manicure los martes de 10:00 a 14:00.
+    // Rosa does manicures on Tuesdays from 10:00 to 14:00.
     const saved = await owner.json("PATCH", `/api/panel/staff/${ownerStaffId}`, {
       name: "Rosa",
       role: "owner",
@@ -56,31 +56,35 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
     await client.end();
   });
 
-  describe("cuenta y alta de negocio", () => {
-    it("sin sesión, el panel responde 401", async () => {
+  describe("account and onboarding", () => {
+    it("answers 401 on the panel without a session", async () => {
       expect((await anonymous().json("GET", "/api/panel/bookings?from=2026-01-01&to=2026-01-02")).status).toBe(401);
     });
 
-    it("/me devuelve el negocio y el rol", async () => {
+    it("/me returns the business and the role", async () => {
       const me = await owner.json<{ businesses: { slug: string; role: string }[] }>("GET", "/api/account/me");
       expect(me.body.businesses).toEqual([expect.objectContaining({ slug, role: "owner" })]);
     });
 
-    it("una cuenta sin negocio recibe 403 NO_BUSINESS y puede darse de alta; la dirección es única", async () => {
-      const nuevo = await signUp("nuevo");
-      const panel = await nuevo.json<{ code: string }>("GET", "/api/panel/business");
+    it("an account without a business gets 403 NO_BUSINESS and can onboard; slugs are unique", async () => {
+      const newcomer = await signUp("newcomer");
+      const panel = await newcomer.json<{ code: string }>("GET", "/api/panel/business");
       expect(panel).toEqual({ status: 403, body: expect.objectContaining({ code: "NO_BUSINESS" }) });
 
-      const taken = await nuevo.json("GET", `/api/account/slug-disponible?slug=${slug}`);
+      const taken = await newcomer.json("GET", `/api/account/slug-availability?slug=${slug}`);
       expect(taken.body).toEqual({ available: false });
-      const dup = await nuevo.json("POST", "/api/account/onboarding", { businessName: "Otro", slug, ownerName: "Leo" });
+      const dup = await newcomer.json("POST", "/api/account/onboarding", {
+        businessName: "Otro",
+        slug,
+        ownerName: "Leo",
+      });
       expect(dup.status).toBe(409);
     });
 
-    it("no se puede crear un segundo negocio con la misma cuenta", async () => {
+    it("does not allow a second business for the same account", async () => {
       const again = await owner.json("POST", "/api/account/onboarding", {
         businessName: "Otro más",
-        slug: `test-${RUN}-otro`,
+        slug: `test-${RUN}-second`,
         ownerName: "Rosa",
       });
       expect(again.status).toBe(409);
@@ -90,7 +94,7 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
   describe("agenda", () => {
     let booking: Booking;
 
-    it("la página pública ofrece el servicio y sus horarios", async () => {
+    it("the public page offers the service and its slots", async () => {
       const pub = await anonymous().json<{ services: { name: string }[] }>("GET", `/api/public/${slug}`);
       expect(pub.body.services.map((s) => s.name)).toEqual(["Manicure"]);
       const av = await anonymous().json<{ staff: { slots: string[] }[] }>(
@@ -100,7 +104,7 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       expect(av.body.staff[0]!.slots.slice(0, 2)).toEqual([at(tuesday, "10:00"), at(tuesday, "10:15")]);
     });
 
-    it("crea una cita desde el panel; con adelanto queda pendiente", async () => {
+    it("creates a booking from the panel; with a deposit it stays pending", async () => {
       const res = await owner.json<{ booking: Booking }>("POST", "/api/panel/bookings", {
         serviceId: service.id,
         staffId: ownerStaffId,
@@ -112,7 +116,7 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       expect(booking).toMatchObject({ status: "pending_deposit", priceCents: 4000, depositCents: 1000 });
     });
 
-    it("rechaza otra cita superpuesta (409) y fuera del horario laboral (409)", async () => {
+    it("rejects an overlapping booking (409) and one outside working hours (409)", async () => {
       const base = { serviceId: service.id, staffId: ownerStaffId, customer: { name: "Otra", phone: "987000002" } };
       expect(
         (await owner.json("POST", "/api/panel/bookings", { ...base, startsAt: at(tuesday, "10:30") })).status,
@@ -122,19 +126,19 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       ).toBe(409);
     });
 
-    it("recibir el adelanto confirma la cita", async () => {
+    it("receiving the deposit confirms the booking", async () => {
       const res = await owner.json<{ booking: Booking }>("PATCH", `/api/panel/bookings/${booking.id}`, {
         depositPaid: true,
       });
       expect(res.body.booking).toMatchObject({ status: "confirmed", depositPaid: true });
     });
 
-    it("no permite marcar asistencia antes de la hora", async () => {
+    it("does not allow marking attendance before the start time", async () => {
       const res = await owner.json("PATCH", `/api/panel/bookings/${booking.id}`, { status: "completed" });
       expect(res.status).toBe(409);
     });
 
-    it("reprograma a un hueco libre y libera el anterior", async () => {
+    it("reschedules to a free slot and frees the previous one", async () => {
       const moved = await owner.json<{ booking: Booking }>("POST", `/api/panel/bookings/${booking.id}/reschedule`, {
         staffId: ownerStaffId,
         startsAt: at(tuesday, "12:00"),
@@ -150,7 +154,7 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       expect(av.body.staff[0]!.slots).not.toContain(at(tuesday, "12:00"));
     });
 
-    it("lista las citas del rango y resume a los clientes", async () => {
+    it("lists bookings in range and summarizes customers", async () => {
       const list = await owner.json<{ bookings: Booking[] }>(
         "GET",
         `/api/panel/bookings?from=${tuesday}&to=${tuesday}`,
@@ -165,7 +169,7 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       ]);
     });
 
-    it("un descanso que pisa citas avisa cuántas hay que mover", async () => {
+    it("time off overlapping bookings reports how many must be moved", async () => {
       const res = await owner.json<{ conflicts: number }>("POST", "/api/panel/time-off", {
         staffId: ownerStaffId,
         startsAt: at(tuesday, "11:30"),
@@ -176,24 +180,24 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
     });
   });
 
-  describe("permisos por rol", () => {
+  describe("role permissions", () => {
     let staffUser: Client;
 
     beforeAll(async () => {
-      staffUser = await signUp("profesional");
+      staffUser = await signUp("staff-member");
       const [biz] = await db.select({ businessId: businesses.id }).from(businesses).where(like(businesses.slug, slug));
       const businessId = biz!.businessId;
       const [u] = await db
         .select({ id: user.id })
         .from(user)
-        .where(like(user.email, `profesional-${RUN}%`));
-      // Hasta que exista el flujo de invitaciones, se vincula directamente en la base de datos.
+        .where(like(user.email, `staff-member-${RUN}%`));
+      // Until the invitation flow exists, the account is linked directly in the database.
       await withTenant(businessId, (tx) =>
         tx.insert(staff).values({ businessId, userId: u!.id, name: "Leo", role: "staff" }),
       );
     });
 
-    it("un profesional ve la agenda pero no cambia la configuración", async () => {
+    it("a staff member sees the agenda but cannot change the configuration", async () => {
       expect((await staffUser.json("GET", "/api/panel/staff")).status).toBe(200);
       const res = await staffUser.json("POST", "/api/panel/services", {
         name: "Pedicure",
@@ -205,18 +209,18 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       expect(res.status).toBe(403);
     });
 
-    it("un profesional no modifica citas de otros", async () => {
+    it("a staff member cannot modify other people's bookings", async () => {
       const list = await staffUser.json<{ bookings: Booking[] }>(
         "GET",
         `/api/panel/bookings?from=${tuesday}&to=${tuesday}`,
       );
-      const ajena = list.body.bookings[0]!;
-      expect((await staffUser.json("PATCH", `/api/panel/bookings/${ajena.id}`, { status: "cancelled" })).status).toBe(
+      const foreign = list.body.bookings[0]!;
+      expect((await staffUser.json("PATCH", `/api/panel/bookings/${foreign.id}`, { status: "cancelled" })).status).toBe(
         403,
       );
     });
 
-    it("el negocio no puede quedarse sin dueño", async () => {
+    it("a business cannot be left without an owner", async () => {
       const res = await owner.json("PATCH", `/api/panel/staff/${ownerStaffId}`, {
         name: "Rosa",
         role: "admin",
@@ -228,46 +232,48 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
     });
   });
 
-  describe("aislamiento entre negocios", () => {
-    let otro: Client;
+  describe("tenant isolation", () => {
+    let other: Client;
 
     beforeAll(async () => {
-      otro = await signUp("otro-negocio");
-      await otro.json("POST", "/api/account/onboarding", {
+      other = await signUp("other-business");
+      await other.json("POST", "/api/account/onboarding", {
         businessName: "Otro Negocio",
-        slug: `test-${RUN}-otro-negocio`,
+        slug: `test-${RUN}-other-business`,
         ownerName: "Max",
       });
     });
 
-    it("no ve citas, clientes ni servicios de otro negocio", async () => {
-      const bookingsRes = await otro.json<{ bookings: Booking[] }>(
+    it("does not see another business's bookings, customers or services", async () => {
+      const bookingsRes = await other.json<{ bookings: Booking[] }>(
         "GET",
         `/api/panel/bookings?from=${tuesday}&to=${tuesday}`,
       );
       expect(bookingsRes.body.bookings).toEqual([]);
-      expect((await otro.json<{ customers: unknown[] }>("GET", "/api/panel/customers")).body.customers).toEqual([]);
-      expect((await otro.json<{ services: unknown[] }>("GET", "/api/panel/services")).body.services).toEqual([]);
+      expect((await other.json<{ customers: unknown[] }>("GET", "/api/panel/customers")).body.customers).toEqual([]);
+      expect((await other.json<{ services: unknown[] }>("GET", "/api/panel/services")).body.services).toEqual([]);
     });
 
-    it("no puede tocar una cita ajena aunque conozca su id (RLS la oculta: 404)", async () => {
-      const ajena = (
+    it("cannot touch a foreign booking even knowing its id (RLS hides it: 404)", async () => {
+      const foreign = (
         await owner.json<{ bookings: Booking[] }>("GET", `/api/panel/bookings?from=${tuesday}&to=${tuesday}`)
       ).body.bookings[0]!;
-      expect((await otro.json("PATCH", `/api/panel/bookings/${ajena.id}`, { status: "cancelled" })).status).toBe(404);
+      expect((await other.json("PATCH", `/api/panel/bookings/${foreign.id}`, { status: "cancelled" })).status).toBe(
+        404,
+      );
     });
 
-    it("no puede elegir un negocio al que no pertenece con X-Business-Id", async () => {
+    it("cannot pick a business it does not belong to with X-Business-Id", async () => {
       const [biz] = await db.select({ id: businesses.id }).from(businesses).where(like(businesses.slug, slug));
-      const res = await otro.json("GET", "/api/panel/bookings?from=2026-01-01&to=2026-01-02", undefined, {
+      const res = await other.json("GET", "/api/panel/bookings?from=2026-01-01&to=2026-01-02", undefined, {
         "x-business-id": biz!.id,
       });
       expect(res.status).toBe(403);
     });
 
-    it("no puede asignarse servicios de otro negocio", async () => {
-      const team = await otro.json<{ staff: StaffOut[] }>("GET", "/api/panel/staff");
-      const res = await otro.json("PATCH", `/api/panel/staff/${team.body.staff[0]!.id}`, {
+    it("cannot assign another business's services", async () => {
+      const team = await other.json<{ staff: StaffOut[] }>("GET", "/api/panel/staff");
+      const res = await other.json("PATCH", `/api/panel/staff/${team.body.staff[0]!.id}`, {
         name: "Max",
         role: "owner",
         color: "#0ea5e9",

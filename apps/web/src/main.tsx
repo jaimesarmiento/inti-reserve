@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-// Import directo (no desde lib/api): así la página pública no carga la demo ni el panel.
+// Direct import (not from lib/api) so the public page loads neither the demo nor the panel.
 import { accountApi } from "./lib/api/real";
 import { ApiError, UnauthorizedError } from "./lib/api/types";
 import { isDemo, setDemo } from "./lib/mode";
@@ -22,15 +22,15 @@ import "./index.css";
 applyTheme();
 
 /*
- * Cada pantalla se carga bajo demanda: quien abre la página pública de reservas
- * (el caso más frecuente, desde el celular del cliente) no descarga el panel.
+ * Every screen is lazy-loaded: whoever opens the public booking page (the most
+ * common case, on a customer's phone) never downloads the panel.
  */
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      // Los errores 4xx (sin sesión, sin permiso, no existe) no mejoran reintentando.
+      // 4xx errors (no session, forbidden, not found) do not improve with retries.
       retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 1,
     },
   },
@@ -41,8 +41,8 @@ interface RouterContext {
 }
 
 /**
- * Exige una cuenta con negocio. Sin sesión → /entrar (y luego vuelve aquí);
- * con sesión pero sin negocio → /alta. En el modo demo no hay cuenta.
+ * Requires an account with a business. No session → /entrar (then back here);
+ * session but no business → /alta. The demo mode has no account.
  */
 async function requireBusinessAccount(queryClient: QueryClient, href: string) {
   try {
@@ -71,24 +71,24 @@ const panelRoute = createRoute({
   component: lazyRouteComponent(() => import("./components/panel/shell"), "PanelLayout"),
 });
 
-// ---- Cuenta: entrar, registro, alta del negocio y demo ----
+// ---- Account: login, sign-up, onboarding and demo ----
 
-const entrarRoute = createRoute({
+const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/entrar",
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
     redirect: typeof s.redirect === "string" ? s.redirect : undefined,
   }),
-  component: lazyRouteComponent(() => import("./routes/auth"), "EntrarPage"),
+  component: lazyRouteComponent(() => import("./routes/auth"), "LoginPage"),
 });
 
-const registroRoute = createRoute({
+const signupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/registro",
-  component: lazyRouteComponent(() => import("./routes/auth"), "RegistroPage"),
+  component: lazyRouteComponent(() => import("./routes/auth"), "SignupPage"),
 });
 
-const altaRoute = createRoute({
+const onboardingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/alta",
   beforeLoad: async ({ context, location }) => {
@@ -102,10 +102,10 @@ const altaRoute = createRoute({
       throw err;
     }
   },
-  component: lazyRouteComponent(() => import("./routes/auth"), "AltaPage"),
+  component: lazyRouteComponent(() => import("./routes/auth"), "OnboardingPage"),
 });
 
-/** /demo activa los datos simulados y abre el panel, sin cuenta. */
+/** /demo turns on the simulated data and opens the panel, without an account. */
 const demoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/demo",
@@ -137,27 +137,27 @@ const panelChildren = [
   createRoute({
     getParentRoute: () => panelRoute,
     path: "/clientes",
-    component: lazyRouteComponent(() => import("./routes/panel/clientes"), "ClientesPage"),
+    component: lazyRouteComponent(() => import("./routes/panel/customers"), "CustomersPage"),
   }),
   createRoute({
     getParentRoute: () => panelRoute,
     path: "/por-volver",
-    component: lazyRouteComponent(() => import("./routes/panel/por-volver"), "PorVolverPage"),
+    component: lazyRouteComponent(() => import("./routes/panel/rebook"), "RebookPage"),
   }),
   createRoute({
     getParentRoute: () => panelRoute,
     path: "/servicios",
-    component: lazyRouteComponent(() => import("./routes/panel/servicios"), "ServiciosPage"),
+    component: lazyRouteComponent(() => import("./routes/panel/services"), "ServicesPage"),
   }),
   createRoute({
     getParentRoute: () => panelRoute,
     path: "/equipo",
-    component: lazyRouteComponent(() => import("./routes/panel/equipo"), "EquipoPage"),
+    component: lazyRouteComponent(() => import("./routes/panel/team"), "TeamPage"),
   }),
   createRoute({
     getParentRoute: () => panelRoute,
     path: "/ajustes",
-    component: lazyRouteComponent(() => import("./routes/panel/ajustes"), "AjustesPage"),
+    component: lazyRouteComponent(() => import("./routes/panel/settings"), "SettingsPage"),
   }),
 ] as const;
 
@@ -170,9 +170,9 @@ const bookingRoute = createRoute({
 const router = createRouter({
   routeTree: rootRoute.addChildren([
     indexRoute,
-    entrarRoute,
-    registroRoute,
-    altaRoute,
+    loginRoute,
+    signupRoute,
+    onboardingRoute,
     demoRoute,
     panelRoute.addChildren([...panelChildren]),
     bookingRoute,

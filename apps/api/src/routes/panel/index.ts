@@ -5,8 +5,8 @@ import { configRoutes } from "./config";
 import { customerRoutes } from "./customers";
 
 /**
- * Rutas del panel del negocio. Todas exigen sesión y pertenecer al negocio;
- * cada consulta corre con el negocio activo fijado para RLS (withTenant).
+ * Business panel routes. All require a session and membership in the business;
+ * every query runs with the active business set for RLS (withTenant).
  */
 export const panelRoutes = new Hono<PanelEnv>()
   .use(requireAuth, requireBusiness)

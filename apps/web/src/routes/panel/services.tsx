@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 type Editing = { service?: Service } | null;
 
-export function ServiciosPage() {
+export function ServicesPage() {
   const { data: state } = usePanelData();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Editing>(null);

@@ -13,7 +13,7 @@ const reply = (status: number, body?: unknown) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe("http", () => {
-  it("envía la cookie de sesión y el cuerpo en JSON", async () => {
+  it("sends the session cookie and a JSON body", async () => {
     const spy = reply(201, { booking: { id: "b1" } });
     await expect(http("POST", "/panel/bookings", { a: 1 })).resolves.toEqual({ booking: { id: "b1" } });
     expect(spy).toHaveBeenCalledWith(
@@ -26,35 +26,35 @@ describe("http", () => {
     [401, UnauthorizedError],
     [404, NotFoundError],
     [409, ConflictError],
-  ])("un %i se convierte en %o con el mensaje de la API", async (status, ErrorClass) => {
+  ])("maps a %i to %o with the API message", async (status, ErrorClass) => {
     reply(status, { error: "Mensaje de la API", fields: { slug: "Esa dirección ya está en uso" } });
     const err = await http("GET", "/x").catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ErrorClass);
     expect(err).toMatchObject({ message: "Mensaje de la API", status });
   });
 
-  it("conserva los errores por campo en un 409", async () => {
+  it("keeps per-field errors on a 409", async () => {
     reply(409, { error: "En uso", fields: { slug: "Esa dirección ya está en uso" } });
     await expect(http("POST", "/account/onboarding", {})).rejects.toMatchObject({
       fields: { slug: "Esa dirección ya está en uso" },
     });
   });
 
-  it("explica la falta de conexión en lugar de mostrar un error técnico", async () => {
+  it("explains a lost connection instead of showing a technical error", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
     const err = await http("GET", "/x").catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).message).toMatch(/conexión/);
   });
 
-  it("un 204 no intenta leer el cuerpo", async () => {
+  it("does not read the body of a 204", async () => {
     reply(204);
     await expect(http("DELETE", "/panel/time-off/1")).resolves.toBeUndefined();
   });
 });
 
 describe("qs", () => {
-  it("omite los parámetros sin valor", () => {
+  it("omits parameters without a value", () => {
     expect(qs({ from: "2026-11-01", to: "2026-11-07", staffId: undefined })).toBe("?from=2026-11-01&to=2026-11-07");
     expect(qs({ a: undefined })).toBe("");
   });

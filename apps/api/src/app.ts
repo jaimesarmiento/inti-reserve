@@ -16,7 +16,7 @@ if (process.env.NODE_ENV !== "test") app.use(logger());
 
 app
   .use(secureHeaders())
-  // credentials: la sesión viaja en una cookie httpOnly.
+  // credentials: the session travels in an httpOnly cookie.
   .use("/api/*", cors({ origin: webOrigins, credentials: true }))
   .get("/api/health", (c) => c.json({ ok: true, service: "inti-reserve-api" }))
   .on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
@@ -27,7 +27,7 @@ app
 app.notFound((c) => c.json({ error: "Ruta no encontrada" }, 404));
 
 app.onError((err, c) => {
-  // Errores de datos que llegan hasta Postgres: son del cliente, no del servidor.
+  // Data errors that reach Postgres are client errors, not server errors.
   const code = pgErrorCode(err);
   if (code === "22P02") return c.json({ error: "Identificador inválido" }, 400);
   if (code === "23503") return c.json({ error: "Referencia a un registro que no existe" }, 400);

@@ -1,26 +1,26 @@
-## Qué cambia
+## What changes
 
-<!-- Resumen en 2–4 líneas: qué problema resuelve y cómo. -->
+<!-- 2–4 line summary: which problem it solves and how. -->
 
-## Cómo se probó
+## How it was tested
 
-<!-- Tests agregados o ejecutados, y qué se revisó a mano en el navegador. -->
+<!-- Tests added or run, and what was checked by hand in the browser. -->
 
-## Capturas
+## Screenshots
 
-<!-- Si cambia la UI: antes / después, en celular y escritorio. -->
+<!-- If the UI changes: before / after, on mobile and desktop. -->
 
 ## Checklist
 
-- [ ] Los commits siguen Conventional Commits (`tipo(alcance): descripción`).
-- [ ] `pnpm check` y `pnpm test:e2e` pasan en local.
-- [ ] Si hay una pantalla nueva, está incluida en la revisión de axe de `e2e/panel.spec.ts`.
-- [ ] Hay tests para la lógica nueva o el bug corregido.
-- [ ] **Accesibilidad:** se puede usar solo con teclado, el foco es visible, los controles tienen nombre accesible y el contraste es suficiente en modo claro y oscuro.
-- [ ] **HTML semántico:** encabezados en orden, `button` para acciones y `a` para navegación, formularios con `label`.
-- [ ] Funciona en celular (375 px) y en escritorio.
-- [ ] Sin datos personales reales en el código, los tests o las capturas.
+- [ ] Commits follow Conventional Commits (`type(scope): description`), in English.
+- [ ] `pnpm check` and `pnpm test:e2e` pass locally.
+- [ ] Any new screen is included in the axe audit in `e2e/panel.spec.ts`.
+- [ ] New logic or the fixed bug has tests.
+- [ ] **Accessibility:** usable with the keyboard only, visible focus, every control has an accessible name, and contrast is sufficient in light and dark mode.
+- [ ] **Semantic HTML:** headings in order, `button` for actions and `a` for navigation, forms with `label`.
+- [ ] Works on mobile (375 px) and desktop.
+- [ ] No real personal data in code, tests or screenshots.
 
-## Pendiente o fuera de alcance
+## Pending or out of scope
 
-<!-- Lo que queda para otro PR. -->
+<!-- What is left for another PR. -->

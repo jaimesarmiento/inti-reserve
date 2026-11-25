@@ -1,19 +1,19 @@
 /**
- * Modelo de dominio compartido entre la API y el frontend.
- * Los instantes se representan como strings ISO 8601 en UTC.
- * Las horas "de pared" (09:00) se interpretan en la zona horaria del negocio.
+ * Domain model shared by the API and the frontend.
+ * Instants are ISO 8601 strings in UTC.
+ * Wall times (09:00) are interpreted in the business's time zone.
  */
 
 export const BOOKING_STATUSES = [
-  "pending_deposit", // reservada, esperando adelanto (Yape manual)
+  "pending_deposit", // booked, waiting for the deposit (manual Yape)
   "confirmed",
   "cancelled",
-  "completed", // el cliente asistió
-  "no_show", // el cliente no se presentó
+  "completed", // the customer showed up
+  "no_show", // the customer did not show up
 ] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
-/** Estados que ocupan el horario del profesional. */
+/** Statuses that occupy the staff member's time. */
 export const BLOCKING_STATUSES: readonly BookingStatus[] = ["pending_deposit", "confirmed", "completed"];
 
 export const STAFF_ROLES = ["owner", "admin", "staff"] as const;
@@ -26,12 +26,12 @@ export interface Business {
   description?: string;
   address?: string;
   phone?: string;
-  timeZone: string; // p. ej. "America/Lima"
-  /** Anticipación mínima para reservar, en minutos. */
+  timeZone: string; // e.g. "America/Lima"
+  /** Minimum notice to book, in minutes. */
   minNoticeMin: number;
-  /** Hasta cuántos días en el futuro se puede reservar. */
+  /** How many days ahead customers can book. */
   maxAdvanceDays: number;
-  /** Granularidad de los horarios ofrecidos, en minutos. */
+  /** Granularity of offered start times, in minutes. */
   slotStepMin: number;
   yapeNumber?: string;
 }
@@ -42,20 +42,20 @@ export interface Service {
   description?: string;
   durationMin: number;
   priceCents: number;
-  /** Adelanto requerido (0 = sin adelanto). */
+  /** Required deposit (0 = none). */
   depositCents: number;
-  /** Días recomendados hasta la próxima visita (para "volver a reservar"). */
+  /** Recommended days until the next visit (for rebooking suggestions). */
   rebookAfterDays?: number;
   active: boolean;
 }
 
 export interface TimeRange {
-  /** "HH:MM" en hora local del negocio. */
+  /** "HH:MM" in business-local time. */
   start: string;
   end: string;
 }
 
-/** Índice 0 = domingo … 6 = sábado (igual que Date#getDay). */
+/** Index 0 = Sunday … 6 = Saturday (same as Date#getDay). */
 export type WeeklyHours = Record<0 | 1 | 2 | 3 | 4 | 5 | 6, TimeRange[]>;
 
 export interface StaffMember {
@@ -78,9 +78,9 @@ export interface TimeOff {
 export interface Customer {
   id: string;
   name: string;
-  /** E.164, p. ej. "+51987654321". */
+  /** E.164, e.g. "+51987654321". */
   phone: string;
-  /** Consintió recibir recordatorios y sugerencias de nueva visita. */
+  /** Agreed to receive reminders and rebooking suggestions. */
   marketingConsent: boolean;
   notes?: string;
 }
@@ -102,6 +102,6 @@ export interface Booking {
 }
 
 export interface Interval {
-  start: number; // epoch ms, inclusivo
-  end: number; // epoch ms, exclusivo
+  start: number; // epoch ms, inclusive
+  end: number; // epoch ms, exclusive
 }

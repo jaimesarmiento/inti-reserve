@@ -13,7 +13,7 @@ import { useLookups, usePanelData } from "./panel-context";
 export type BookingFormIntent =
   { kind: "new"; date?: string; staffId?: string; startsAt?: string } | { kind: "reschedule"; booking: Booking };
 
-/** Diálogo para registrar una cita desde el panel o reprogramar una existente. */
+/** Dialog to record a booking from the panel or reschedule an existing one. */
 export function BookingForm({ intent, onClose }: { intent: BookingFormIntent | null; onClose: () => void }) {
   const open = intent !== null;
   return (
@@ -61,11 +61,11 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
   const service = lookups.services.get(serviceId);
   const staffOptions = state?.staff.filter((s) => s.serviceIds.includes(serviceId)) ?? [];
 
-  // Si el profesional elegido no hace este servicio, se usa el primero que sí.
-  // Se deriva en el render (no con un efecto) para evitar un render intermedio inválido.
+  // If the chosen staff member does not perform this service, use the first one who does.
+  // Derived during render (not in an effect) to avoid an invalid intermediate render.
   const staffId = staffOptions.some((s) => s.id === pickedStaffId) ? pickedStaffId : (staffOptions[0]?.id ?? "");
 
-  // Cliente existente por celular: se reconoce al escribir, en el propio manejador del evento.
+  // Existing customer by phone: recognized while typing, in the event handler itself.
   const parsedPhone = peruMobileSchema.safeParse(phone);
   const findCustomer = (value: string) => {
     const p = peruMobileSchema.safeParse(value);

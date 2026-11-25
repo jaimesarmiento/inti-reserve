@@ -4,9 +4,8 @@ import { realApi } from "./real";
 import type { DataApi } from "./types";
 
 /**
- * Punto de entrada de datos para las pantallas. Delega en la API real o en la
- * demo según el modo activo, en el momento de cada llamada: las pantallas no
- * necesitan saber cuál usan.
+ * Data entry point for screens. Delegates to the real API or the demo based on
+ * the active mode, at call time: screens never need to know which one they use.
  */
 export const api = new Proxy({} as DataApi, {
   get: (_target, method) => Reflect.get(isDemo() ? demoApi : realApi, method),

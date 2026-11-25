@@ -10,9 +10,9 @@ import type {
 import { http, qs } from "./http";
 import type { Account, CustomerSummary, DataApi, PanelState, PublicBusiness, StaffSlots } from "./types";
 
-/** Implementación real: la API de Hono (`apps/api`), con sesión en cookie. */
+/** Real implementation: the Hono API (`apps/api`), with a cookie session. */
 export const realApi: DataApi = {
-  // ---- Página pública ----
+  // ---- Public page ----
   getPublicBusiness: (slug) => http<PublicBusiness>("GET", `/public/${encodeURIComponent(slug)}`),
 
   getAvailability: async (slug, q) =>
@@ -57,7 +57,7 @@ export const realApi: DataApi = {
 
   listCustomers: async () => (await http<{ customers: CustomerSummary[] }>("GET", "/panel/customers")).customers,
 
-  // ---- Panel: configuración ----
+  // ---- Panel: configuration ----
   updateBusiness: async (input) => (await http<{ business: Business }>("PATCH", "/panel/business", input)).business,
 
   saveService: async (id, input) =>
@@ -73,11 +73,11 @@ export const realApi: DataApi = {
   deleteTimeOff: (id) => http<void>("DELETE", `/panel/time-off/${id}`),
 };
 
-/** Cuenta del usuario (solo existe con la API real). */
+/** The user's account (only exists with the real API). */
 export const accountApi = {
   me: () => http<Account>("GET", "/account/me"),
   isSlugAvailable: async (slug: string) =>
-    (await http<{ available: boolean }>("GET", `/account/slug-disponible${qs({ slug })}`)).available,
+    (await http<{ available: boolean }>("GET", `/account/slug-availability${qs({ slug })}`)).available,
   onboard: (input: OnboardingInput) =>
     http<{ business: { id: string; name: string; slug: string } }>("POST", "/account/onboarding", input),
 };

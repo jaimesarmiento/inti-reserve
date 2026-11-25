@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
 /**
- * Diálogo sobre <dialog> nativo: foco atrapado, Esc para cerrar y capa de
- * fondo sin dependencias. `side="right"` lo convierte en panel lateral
- * (en celular se muestra como hoja inferior).
+ * Dialog built on the native <dialog>: focus trap, Esc to close and a backdrop
+ * with no dependencies. `side="right"` turns it into a side panel (a bottom
+ * sheet on mobile).
  */
 export function Dialog({
   open,
@@ -36,15 +36,15 @@ export function Dialog({
     if (!el) return;
     if (open && !el.open) {
       el.showModal();
-      // showModal enfoca el primer control (el botón cerrar); preferimos el campo marcado.
+      // showModal focuses the first control (the close button); prefer the marked field.
       el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     }
     if (!open && el.open) el.close();
   }, [open]);
 
-  // Clic en el fondo para cerrar: atajo solo de mouse. Con teclado se cierra con
-  // Esc (nativo de <dialog>) o con el botón "Cerrar". `closedby="any"` hace lo
-  // mismo de forma nativa en navegadores que ya lo soportan.
+  // Backdrop click to close: a mouse-only shortcut. With the keyboard, close with
+  // Esc (native to <dialog>) or the "Cerrar" button. `closedby="any"` does the
+  // same natively in browsers that already support it.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

@@ -2,11 +2,11 @@ import { webOrigins } from "../lib/origins";
 import { addDays, localDateOf, weekdayOf, zonedToUtc } from "@inti-reserve/shared";
 import { app } from "../app";
 
-/** Origen permitido: Better Auth rechaza POST con cookies desde otros orígenes (CSRF). */
+/** Trusted origin: Better Auth rejects cookie POSTs from other origins (CSRF). */
 const ORIGIN = webOrigins[0]!;
 export const TZ = "America/Lima";
 
-/** Identificador único por ejecución, para no chocar con datos de otras corridas. */
+/** Unique id per run, so data never clashes with other runs. */
 export const RUN = Math.random().toString(36).slice(2, 8);
 
 export interface Client {
@@ -44,7 +44,7 @@ function makeClient(cookie: string): Client {
 
 export const anonymous = () => makeClient("");
 
-/** Registra un usuario con correo y contraseña y devuelve un cliente con su cookie de sesión. */
+/** Signs up a user with email and password and returns a client carrying its session cookie. */
 export async function signUp(label: string): Promise<Client & { email: string }> {
   const email = `${label}-${RUN}@inti-reserve.test`;
   const res = await anonymous().request("POST", "/api/auth/sign-up/email", {
@@ -60,7 +60,7 @@ export async function signUp(label: string): Promise<Client & { email: string }>
   return { ...makeClient(cookie), email };
 }
 
-/** Próxima fecha local (desde mañana) que cae en el día de la semana indicado. */
+/** Next local date (from tomorrow on) that falls on the given weekday. */
 export function nextWeekday(weekday: number, from = Date.now()): string {
   let date = addDays(localDateOf(from, TZ), 1);
   while (weekdayOf(date) !== weekday) date = addDays(date, 1);

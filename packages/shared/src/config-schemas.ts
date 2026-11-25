@@ -4,9 +4,10 @@ import { parseHHMM } from "./time";
 import { STAFF_ROLES } from "./types";
 
 /**
- * Esquemas de configuración del negocio (servicios, equipo, horarios,
- * descansos y reglas de reserva). Los usa el panel para validar formularios y
- * los usará la API para validar las mismas entradas en el servidor.
+ * Business configuration schemas (services, team, working hours, time off and
+ * booking rules). The panel uses them to validate forms and the API validates
+ * the very same input on the server. Validation messages are user-facing,
+ * hence in Spanish.
  */
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$|^24:00$/, "Hora inválida");
@@ -78,7 +79,7 @@ export const timeOffInputSchema = z
   });
 export type TimeOffInput = z.infer<typeof timeOffInputSchema>;
 
-/** Alta de un negocio nuevo por un usuario recién registrado. */
+/** A newly registered user creates their business. */
 export const onboardingSchema = z.object({
   businessName: z.string().trim().min(2, "Ingresa el nombre del negocio").max(80),
   slug: slugSchema,

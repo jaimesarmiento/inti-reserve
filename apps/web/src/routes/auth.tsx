@@ -10,7 +10,7 @@ import { ApiError, ConflictError, accountApi } from "@/lib/api";
 import { authClient, authErrorMessage } from "@/lib/auth-client";
 import { setDemo } from "@/lib/mode";
 
-/** Solo se vuelve a rutas internas tras iniciar sesión (evita redirecciones abiertas a otros sitios). */
+/** After sign-in, only return to internal routes (prevents open redirects to other sites). */
 export function safeRedirect(target: unknown): string {
   return typeof target === "string" && target.startsWith("/") && !target.startsWith("//") ? target : "/panel";
 }
@@ -101,7 +101,7 @@ function FormError({ message }: { message?: string }) {
 
 // ---------------------------------------------------------------------------
 
-export function EntrarPage() {
+export function LoginPage() {
   const { redirect } = useSearch({ from: "/entrar" });
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -155,7 +155,7 @@ export function EntrarPage() {
 
 // ---------------------------------------------------------------------------
 
-export function RegistroPage() {
+export function SignupPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [name, setName] = useState("");
@@ -206,7 +206,7 @@ export function RegistroPage() {
 
 // ---------------------------------------------------------------------------
 
-/** Valor que se actualiza `ms` después del último cambio (para no consultar en cada tecla). */
+/** Value updated `ms` after the last change (to avoid a request per keystroke). */
 function useDebounced<T>(value: T, ms = 400): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -216,7 +216,7 @@ function useDebounced<T>(value: T, ms = 400): T {
   return debounced;
 }
 
-export function AltaPage() {
+export function OnboardingPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: accountApi.me });
@@ -231,7 +231,7 @@ export function AltaPage() {
   const slugFormat = slugSchema.safeParse(effectiveSlug);
   const debouncedSlug = useDebounced(effectiveSlug);
   const availability = useQuery({
-    queryKey: ["slug-disponible", debouncedSlug],
+    queryKey: ["slug-availability", debouncedSlug],
     queryFn: () => accountApi.isSlugAvailable(debouncedSlug),
     enabled: slugSchema.safeParse(debouncedSlug).success,
   });

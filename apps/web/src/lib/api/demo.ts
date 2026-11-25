@@ -36,9 +36,9 @@ import {
 } from "./types";
 
 /**
- * Implementación de demostración: datos simulados en localStorage, con la
- * misma lógica de disponibilidad que la API real (@inti-reserve/shared).
- * Sirve para mostrar el producto sin cuenta ni base de datos (ruta /demo).
+ * Demo implementation: simulated data in localStorage, with the same
+ * availability logic as the real API (@inti-reserve/shared). Shows the
+ * product without an account or database (the /demo route).
  */
 
 const STORAGE_KEY = "inti-reserve:demo:v4";
@@ -50,7 +50,7 @@ function load(): DemoState {
     try {
       return JSON.parse(raw) as DemoState;
     } catch {
-      /* datos corruptos: se regeneran */
+      /* corrupted data: regenerate it */
     }
   }
   const fresh = createDemoState();
@@ -68,9 +68,9 @@ function requireBusiness(state: DemoState, slug: string) {
 }
 
 interface SlotOptions {
-  /** Ignora esta reserva al calcular ocupación (para reprogramar). */
+  /** Ignore this booking when computing occupancy (to reschedule). */
   excludeBookingId?: string;
-  /** Desde el panel no se exige anticipación mínima (clientes sin cita, llamadas). */
+  /** No minimum notice from the panel (walk-ins, phone calls). */
   ignoreNotice?: boolean;
 }
 
@@ -127,7 +127,7 @@ function insertBooking(state: DemoState, input: CreateBookingInput, opts: SlotOp
   const staff = state.staff.find((s) => s.id === data.staffId);
   if (!service || !staff?.serviceIds.includes(service.id)) throw new NotFoundError("Servicio no encontrado");
 
-  // Equivalente simulado de la exclusion constraint de Postgres.
+  // Simulated equivalent of Postgres's exclusion constraint.
   const start = Date.parse(data.startsAt);
   const date = localDateOf(start, business.timeZone);
   if (!slotsFor(state, staff, service, date, Date.now(), opts).includes(start)) {
@@ -185,13 +185,13 @@ function summarize(state: DemoState): CustomerSummary[] {
     .sort((a, b) => (b.lastVisit ?? "").localeCompare(a.lastVisit ?? ""));
 }
 
-/** Borra los datos de demostración; la próxima lectura los regenera. */
+/** Deletes the demo data; the next read regenerates it. */
 export function resetDemoData() {
   localStorage.removeItem(STORAGE_KEY);
 }
 
 export const demoApi: DataApi = {
-  // ---- Página pública ----
+  // ---- Public page ----
 
   async getPublicBusiness(slug: string): Promise<PublicBusiness> {
     await latency();
@@ -199,7 +199,7 @@ export const demoApi: DataApi = {
     const business = requireBusiness(state, slug);
     return {
       business,
-      // Solo servicios visibles y que al menos un profesional realiza (si no, el cliente no tendría horarios).
+      // Only visible services that at least one staff member performs (otherwise there would be no slots).
       services: state.services.filter((s) => s.active && state.staff.some((st) => st.serviceIds.includes(s.id))),
       staff: state.staff.map(({ id, name, color, serviceIds }) => ({ id, name, color, serviceIds })),
     };
@@ -221,7 +221,7 @@ export const demoApi: DataApi = {
     return insertBooking(state, input, {});
   },
 
-  // ---- Panel del negocio (en la API real: rutas autenticadas por rol) ----
+  // ---- Business panel (in the real API: authenticated, role-based routes) ----
 
   async getDashboard(): Promise<PanelState> {
     await latency();
@@ -230,7 +230,7 @@ export const demoApi: DataApi = {
     return { business, services, staff, timeOff, customers: summarize(state) };
   },
 
-  /** Reservas que tocan el rango de días locales [from, to], ambos inclusive. */
+  /** Bookings touching the local day range [from, to], both inclusive. */
   async listBookings(from: string, to: string): Promise<Booking[]> {
     await latency();
     const state = load();
@@ -252,7 +252,7 @@ export const demoApi: DataApi = {
     return availability(load(), q, { ignoreNotice: true, excludeBookingId: q.excludeBookingId });
   },
 
-  /** Cita registrada por el negocio (llamada, cliente sin cita): sin anticipación mínima. */
+  /** Booking recorded by the business (phone call, walk-in): no minimum notice. */
   async createPanelBooking(input: CreateBookingInput): Promise<Booking> {
     await latency();
     return insertBooking(load(), input, { ignoreNotice: true });
@@ -310,7 +310,7 @@ export const demoApi: DataApi = {
     return summarize(load());
   },
 
-  // ---- Configuración del negocio ----
+  // ---- Business configuration ----
 
   async updateBusiness(input: BusinessSettingsInput): Promise<Business> {
     await latency();
@@ -328,7 +328,7 @@ export const demoApi: DataApi = {
     let service = id ? state.services.find((s) => s.id === id) : undefined;
     if (id && !service) throw new NotFoundError("Servicio no encontrado");
     if (service) {
-      // Las citas ya reservadas conservan su precio y duración (quedaron congelados al reservar).
+      // Existing bookings keep their price and duration (frozen at booking time).
       Object.assign(service, data, { rebookAfterDays: data.rebookAfterDays });
     } else {
       service = { id: `svc-${crypto.randomUUID()}`, ...data };
@@ -360,7 +360,7 @@ export const demoApi: DataApi = {
     const timeOff: TimeOff = { id: `off-${crypto.randomUUID()}`, ...data };
     state.timeOff.push(timeOff);
     save(state);
-    // Citas activas que caen dentro del descanso: el negocio debe reprogramarlas.
+    // Active bookings inside the time off: the business must reschedule them.
     const conflicts = state.bookings.filter(
       (b) =>
         b.staffId === data.staffId &&

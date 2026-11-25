@@ -4,7 +4,7 @@ import { businessSettingsSchema, serviceInputSchema, timeOffInputSchema, weeklyH
 const closed = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
 
 describe("weeklyHoursSchema", () => {
-  it("acepta turnos partidos que no se tocan", () => {
+  it("accepts split shifts that do not touch", () => {
     const ok = {
       ...closed,
       2: [
@@ -14,7 +14,7 @@ describe("weeklyHoursSchema", () => {
     };
     expect(weeklyHoursSchema.safeParse(ok).success).toBe(true);
   });
-  it("acepta tramos contiguos (14:00 termina, 14:00 empieza)", () => {
+  it("accepts adjacent ranges (one ends at 14:00, the next starts at 14:00)", () => {
     const ok = {
       ...closed,
       2: [
@@ -24,7 +24,7 @@ describe("weeklyHoursSchema", () => {
     };
     expect(weeklyHoursSchema.safeParse(ok).success).toBe(true);
   });
-  it("rechaza tramos superpuestos y tramos invertidos", () => {
+  it("rejects overlapping and inverted ranges", () => {
     expect(
       weeklyHoursSchema.safeParse({
         ...closed,
@@ -40,17 +40,17 @@ describe("weeklyHoursSchema", () => {
 
 describe("serviceInputSchema", () => {
   const base = { name: "Corte", durationMin: 45, priceCents: 3000, depositCents: 0, active: true };
-  it("acepta un servicio válido", () => {
+  it("accepts a valid service", () => {
     expect(serviceInputSchema.safeParse(base).success).toBe(true);
   });
-  it("rechaza adelanto mayor al precio y duraciones raras", () => {
+  it("rejects a deposit above the price and odd durations", () => {
     expect(serviceInputSchema.safeParse({ ...base, depositCents: 5000 }).success).toBe(false);
     expect(serviceInputSchema.safeParse({ ...base, durationMin: 42 }).success).toBe(false);
   });
 });
 
 describe("timeOffInputSchema", () => {
-  it("rechaza un descanso que termina antes de empezar", () => {
+  it("rejects time off that ends before it starts", () => {
     const r = timeOffInputSchema.safeParse({
       staffId: "s",
       startsAt: "2026-12-01T15:00:00Z",
@@ -62,7 +62,7 @@ describe("timeOffInputSchema", () => {
 
 describe("businessSettingsSchema", () => {
   const base = { name: "Barbería Inti", slug: "barberia-inti", minNoticeMin: 60, maxAdvanceDays: 30, slotStepMin: 15 };
-  it("normaliza el Yape y rechaza intervalos no permitidos", () => {
+  it("normalizes the Yape number and rejects unsupported slot steps", () => {
     expect(businessSettingsSchema.parse({ ...base, yapeNumber: "987 000 111" }).yapeNumber).toBe("987000111");
     expect(businessSettingsSchema.safeParse({ ...base, slotStepMin: 7 }).success).toBe(false);
     expect(businessSettingsSchema.safeParse({ ...base, slug: "Barbería Inti" }).success).toBe(false);
