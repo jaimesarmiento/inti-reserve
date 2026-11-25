@@ -1,12 +1,12 @@
 import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 /**
- * Tablas de Better Auth (usuarios, sesiones, cuentas y verificaciones).
- * Reproducen el esquema base de better-auth 1.7; las claves de los objetos
- * (`emailVerified`, `userId`…) son las que espera su adaptador de Drizzle.
+ * Better Auth tables (users, sessions, accounts and verifications).
+ * They mirror better-auth 1.7's base schema; the object keys (`emailVerified`,
+ * `userId`…) are the ones its Drizzle adapter expects.
  *
- * No llevan RLS: no pertenecen a ningún negocio. El vínculo usuario → negocio
- * vive en `staff.user_id`.
+ * No RLS: they do not belong to any business. The user → business link lives
+ * in `staff.user_id`.
  */
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -58,7 +58,7 @@ export const account = pgTable(
     accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
     refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
     scope: text("scope"),
-    /** Hash de la contraseña (scrypt), nunca el texto plano. */
+    /** Password hash (scrypt), never the plain text. */
     password: text("password"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

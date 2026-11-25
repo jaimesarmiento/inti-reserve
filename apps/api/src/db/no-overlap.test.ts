@@ -4,15 +4,15 @@ import { EXCLUSION_VIOLATION, client, db, pgErrorCode, withTenant } from "./clie
 import { bookings, businesses, customers, services, staff } from "./schema";
 
 /**
- * Test de integración contra un Postgres real con las migraciones aplicadas.
- * Se omite si no hay DATABASE_URL (p. ej. `pnpm db:up && pnpm db:migrate` primero).
+ * Integration test against a real Postgres with migrations applied.
+ * Skipped without DATABASE_URL (e.g. run `pnpm db:up && pnpm db:migrate` first).
  */
 describe.skipIf(!process.env.DATABASE_URL)("exclusion constraint de reservas", () => {
   afterAll(async () => {
     await client.end();
   });
 
-  it("solo una de dos reservas simultáneas y superpuestas tiene éxito", async () => {
+  it("only one of two simultaneous overlapping bookings succeeds", async () => {
     const [business] = await db
       .insert(businesses)
       .values({ slug: `test-${crypto.randomUUID().slice(0, 8)}`, name: "Test" })
@@ -46,7 +46,7 @@ describe.skipIf(!process.env.DATABASE_URL)("exclusion constraint de reservas", (
           }),
         );
 
-      // 10:00–11:00 y 10:30–11:30 al mismo tiempo, en conexiones distintas.
+      // 10:00–11:00 and 10:30–11:30 at the same time, on different connections.
       const results = await Promise.allSettled([
         attempt("2026-12-01T15:00:00Z", "2026-12-01T16:00:00Z"),
         attempt("2026-12-01T15:30:00Z", "2026-12-01T16:30:00Z"),
@@ -56,15 +56,15 @@ describe.skipIf(!process.env.DATABASE_URL)("exclusion constraint de reservas", (
       expect(rejected).toHaveLength(1);
       expect(pgErrorCode((rejected[0] as PromiseRejectedResult).reason)).toBe(EXCLUSION_VIOLATION);
 
-      // Una cita contigua (11:00–12:00) sí está permitida.
+      // An adjacent booking (11:00–12:00) is allowed.
       await expect(attempt("2026-12-01T16:30:00Z", "2026-12-01T17:30:00Z")).resolves.toBeDefined();
 
-      // RLS: sin negocio activo no se ve ninguna reserva; con otro negocio, tampoco.
+      // RLS: no booking is visible without an active business, nor from another business.
       expect(await db.select().from(bookings).where(eq(bookings.businessId, bId))).toHaveLength(0);
       expect(await withTenant(crypto.randomUUID(), (tx) => tx.select().from(bookings))).toHaveLength(0);
       expect(await withTenant(bId, (tx) => tx.select().from(bookings))).toHaveLength(2);
     } finally {
-      // Fuera de withTenant, RLS oculta las reservas y el DELETE no borraría nada.
+      // Outside withTenant, RLS hides the bookings and DELETE would remove nothing.
       await withTenant(bId, (tx) => tx.delete(bookings).where(eq(bookings.businessId, bId)));
       await db.delete(businesses).where(eq(businesses.id, bId));
     }

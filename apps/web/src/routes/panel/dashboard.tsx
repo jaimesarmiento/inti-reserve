@@ -30,7 +30,7 @@ import { cn, formatDateLong, formatTime } from "@/lib/utils";
 
 const active = (b: Booking) => b.status !== "cancelled";
 
-/** Minutos de trabajo, ocupados y bloqueados del equipo en un día. */
+/** The team's working, booked and blocked minutes on a day. */
 function occupancy(state: PanelState, bookings: Booking[], date: string) {
   const tz = state.business.timeZone;
   const dayStart = zonedToUtc(date, 0, tz);
@@ -329,7 +329,7 @@ export function DashboardPage() {
   );
 }
 
-/** Guía para un negocio recién creado: sin servicios o sin nadie que los realice, la página no recibe reservas. */
+/** Guide for a brand-new business: without services, or nobody performing them, the page gets no bookings. */
 function GettingStarted({
   hasServices,
   hasBookableStaff,

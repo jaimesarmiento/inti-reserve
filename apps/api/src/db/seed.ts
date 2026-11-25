@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { client, db, withTenant } from "./client";
 import { businesses, services, staff, staffServices, workingHours } from "./schema";
 
-/** Datos de demostración: una barbería con dos profesionales. Idempotente por slug. */
+/** Demo data: a barbershop with two staff members. Idempotent by slug. */
 const SLUG = "barberia-inti";
 
 async function main() {
@@ -55,7 +55,7 @@ async function main() {
       .insert(staffServices)
       .values(team.flatMap((st) => svc.map((sv) => ({ businessId, staffId: st.id, serviceId: sv.id }))));
 
-    // Martes a sábado, 10:00–14:00 y 15:00–20:00.
+    // Tuesday to Saturday, 10:00–14:00 and 15:00–20:00.
     await tx.insert(workingHours).values(
       team.flatMap((st) =>
         [2, 3, 4, 5, 6].flatMap((weekday) => [

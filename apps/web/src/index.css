@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @import "@fontsource-variable/plus-jakarta-sans";
 
-/* Modo oscuro por clase en <html>, controlado desde lib/theme.ts */
+/* Class-based dark mode on <html>, controlled from lib/theme.ts */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Tokens semánticos. Los componentes nunca usan colores crudos de marca:
- * usan estos nombres, y cada paleta (data-palette) y modo (.dark) los redefine.
- * Cambiar de "tinta + ámbar" a "verde azulado" es cambiar un atributo.
+ * Semantic tokens. Components never use raw brand colors: they use these
+ * names, and each palette (data-palette) and mode (.dark) redefines them.
+ * Switching from "ink + amber" to "teal" is a single attribute.
  */
 :root {
   --bg: oklch(0.975 0.004 85);
@@ -19,18 +19,18 @@
   --muted: oklch(0.5 0.02 260);
   --subtle: oklch(0.52 0.018 260); /* ≥ 4.5:1 sobre surface y soft (WCAG AA) */
 
-  /* Tinta: acción principal y navegación activa */
+  /* Ink: primary action and active navigation */
   --primary: oklch(0.24 0.035 262);
   --primary-hover: oklch(0.32 0.04 262);
   --primary-fg: oklch(0.98 0 0);
-  /* Ámbar Inti: identidad y destacados */
+  /* Inti amber: identity and highlights */
   --brand: oklch(0.79 0.16 75);
   --brand-strong: oklch(0.55 0.15 55); /* texto ámbar legible (≥ 4.5:1) */
-  /* Tarjeta de acento suave */
+  /* Soft accent card */
   --accent: oklch(0.93 0.07 85);
   --accent-fg: oklch(0.3 0.06 60);
   --accent-line: oklch(0.86 0.1 80);
-  /* Tarjeta invertida */
+  /* Inverse card */
   --inverse: oklch(0.24 0.035 262);
   --inverse-fg: oklch(0.98 0 0);
   --inverse-muted: oklch(0.75 0.02 262);
@@ -60,7 +60,7 @@
   --page-glow: oklch(0.3 0.05 70 / 0.25);
 }
 
-/* Paleta alternativa: verde azulado */
+/* Alternative palette: teal */
 [data-palette="teal"] {
   --primary: oklch(0.5 0.09 182);
   --primary-hover: oklch(0.44 0.085 182);
@@ -125,7 +125,7 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 
-/* Franjas para horas no laborables y bloqueos */
+/* Stripes for non-working hours and time off */
 .bg-stripes {
   background-image: repeating-linear-gradient(
     -45deg,

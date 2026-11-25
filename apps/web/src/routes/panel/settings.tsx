@@ -18,7 +18,7 @@ const NOTICE_OPTIONS = [
   { value: 1440, label: "1 día" },
 ];
 
-export function AjustesPage() {
+export function SettingsPage() {
   const { data: state } = usePanelData();
   if (!state) return null;
   return <SettingsForm key={state.business.id} business={state.business} />;
@@ -53,7 +53,7 @@ function SettingsForm({ business }: { business: Business }) {
       void qc.invalidateQueries();
     },
     onError: (err) => {
-      // Con la API real, la dirección puede estar tomada por otro negocio (409).
+      // With the real API, the slug may be taken by another business (409).
       if (err instanceof ConflictError) setErrors({ slug: err.fields.slug ?? err.message, ...err.fields });
       else setErrors({ form: err instanceof ApiError ? err.message : "No se pudieron guardar los cambios." });
     },
@@ -152,7 +152,7 @@ function SettingsForm({ business }: { business: Business }) {
         </p>
       )}
 
-      {/* fieldset disabled: un profesional ve los ajustes pero no puede cambiarlos. */}
+      {/* fieldset disabled: a staff member sees the settings but cannot change them. */}
       <fieldset disabled={!canManage} className="grid min-w-0 gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <legend className="sr-only">Ajustes del negocio</legend>
         <Section icon={<Store />} title="Datos del negocio" subtitle="Se muestran en tu página de reservas.">

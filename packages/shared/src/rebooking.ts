@@ -5,24 +5,24 @@ export interface RebookSuggestion {
   customer: Customer;
   service: Service;
   lastVisitDate: string;
-  /** Fecha sugerida para la próxima visita, "YYYY-MM-DD". */
+  /** Suggested date for the next visit, "YYYY-MM-DD". */
   dueDate: string;
-  /** Días hasta la fecha sugerida (negativo = atrasado). */
+  /** Days until the suggested date (negative = overdue). */
   daysUntilDue: number;
 }
 
 export interface RebookOptions {
-  /** Instante actual (epoch ms). */
+  /** Current instant (epoch ms). */
   now: number;
   timeZone: string;
-  /** Incluir clientes cuya fecha sugerida cae dentro de los próximos N días. */
+  /** Include customers whose suggested date falls within the next N days. */
   windowDays: number;
 }
 
 /**
- * Detecta clientes que deberían volver a reservar, según su último servicio
- * atendido y el intervalo recomendado de ese servicio. Sin IA: reglas simples
- * y explicables. Excluye clientes sin consentimiento o con una cita futura.
+ * Finds customers who should book again, based on their last completed
+ * service and that service's recommended interval. No AI: simple, explainable
+ * rules. Excludes customers without consent or with an upcoming booking.
  */
 export function rebookSuggestions(
   bookings: Booking[],

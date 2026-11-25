@@ -20,16 +20,16 @@ import { user } from "./auth-schema";
 export * from "./auth-schema";
 
 /**
- * Modelo multi-tenant: toda tabla de negocio lleva `business_id`.
+ * Multi-tenant model: every business table has `business_id`.
  *
- * Tres capas de aislamiento:
- *  1. Las consultas de la API siempre filtran por negocio.
- *  2. Las FK compuestas (business_id, id) impiden mezclar, por ejemplo, el
- *     profesional de un negocio con la reserva de otro.
- *  3. Row Level Security (migración 0001) filtra por `app.business_id`.
+ * Three isolation layers:
+ *  1. API queries always filter by business.
+ *  2. Composite FKs (business_id, id) prevent mixing, e.g., one business's
+ *     staff member with another business's booking.
+ *  3. Row Level Security (migration 0001) filters by `app.business_id`.
  *
- * La exclusion constraint que impide reservas superpuestas también está en la
- * migración 0001, escrita en SQL a mano.
+ * The exclusion constraint that prevents overlapping bookings also lives in
+ * migration 0001, written by hand in SQL.
  */
 
 const id = () => uuid("id").primaryKey().defaultRandom();
@@ -62,7 +62,7 @@ export const staff = pgTable(
   {
     id: id(),
     businessId: businessId(),
-    /** Usuario de Better Auth, si este profesional inicia sesión en el panel. */
+    /** Better Auth user, if this staff member signs in to the panel. */
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     role: staffRole("role").notNull().default("staff"),
@@ -72,7 +72,7 @@ export const staff = pgTable(
   },
   (t) => [
     unique("staff_business_id_id").on(t.businessId, t.id),
-    // Una cuenta pertenece como máximo una vez a cada negocio.
+    // An account belongs to each business at most once.
     unique("staff_business_user").on(t.businessId, t.userId),
     index("staff_user_idx").on(t.userId),
   ],
@@ -117,7 +117,7 @@ export const staffServices = pgTable(
   ],
 );
 
-/** Horario semanal recurrente. weekday: 0 = domingo … 6 = sábado. Minutos desde medianoche local. */
+/** Recurring weekly hours. weekday: 0 = Sunday … 6 = Saturday. Minutes since local midnight. */
 export const workingHours = pgTable(
   "working_hours",
   {
@@ -138,7 +138,7 @@ export const workingHours = pgTable(
   ],
 );
 
-/** Vacaciones, descansos y bloqueos puntuales. */
+/** Vacations, breaks and one-off blocks. */
 export const timeOff = pgTable(
   "time_off",
   {
@@ -181,7 +181,7 @@ export const bookings = pgTable(
   "bookings",
   {
     id: id(),
-    // FK directa con cascada: borrar un negocio (p. ej. al eliminar la cuenta) borra su historial.
+    // Direct cascading FK: deleting a business (e.g. on account deletion) deletes its history.
     businessId: businessId(),
     staffId: uuid("staff_id").notNull(),
     serviceId: uuid("service_id").notNull(),
@@ -189,7 +189,7 @@ export const bookings = pgTable(
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     status: bookingStatus("status").notNull().default("confirmed"),
-    /** Precio y adelanto congelados al reservar: cambiar el servicio no altera citas pasadas. */
+    /** Price and deposit frozen at booking time: editing the service does not alter past bookings. */
     priceCents: integer("price_cents").notNull(),
     depositCents: integer("deposit_cents").notNull().default(0),
     depositPaid: boolean("deposit_paid").notNull().default(false),

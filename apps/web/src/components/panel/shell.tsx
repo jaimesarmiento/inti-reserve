@@ -254,7 +254,7 @@ function BottomNav() {
 
 const ROLE_LABEL: Record<StaffRole, string> = { owner: "Dueño", admin: "Administrador", staff: "Profesional" };
 
-/** Cerrar sesión (cuenta real) o reiniciar / salir del demo. */
+/** Sign out (real account) or reset / leave the demo. */
 function SessionActions({ itemClass, onDone }: { itemClass: string; onDone?: () => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -302,7 +302,7 @@ function SessionActions({ itemClass, onDone }: { itemClass: string; onDone?: () 
   );
 }
 
-/** Aviso fijo del modo demo, para que nadie confunda los datos de ejemplo con los suyos. */
+/** Persistent demo notice, so nobody mistakes sample data for their own. */
 function DemoBanner() {
   return (
     <div
@@ -317,7 +317,7 @@ function DemoBanner() {
   );
 }
 
-/** Aviso para quien puede ver la configuración pero no cambiarla (rol profesional). */
+/** Notice for users who can view settings but not change them (staff role). */
 export function ReadOnlyNote() {
   return (
     <p role="note" className="rounded-2xl border border-line bg-soft px-4 py-3 text-sm text-muted">
@@ -326,7 +326,7 @@ export function ReadOnlyNote() {
   );
 }
 
-/** Encabezado de página: título grande, subtítulo y acciones. */
+/** Page header: large title, subtitle and actions. */
 export function PageHeader({
   title,
   subtitle,

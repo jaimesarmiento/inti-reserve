@@ -10,7 +10,7 @@ describe("Switch", () => {
     return <Switch checked={on} onChange={setOn} label="Visible en reservas" />;
   }
 
-  it("expone role=switch con nombre y alterna aria-checked con clic y teclado", async () => {
+  it("exposes role=switch with a name and toggles aria-checked with click and keyboard", async () => {
     const user = userEvent.setup();
     render(<Controlled />);
     const sw = screen.getByRole("switch", { name: "Visible en reservas" });
@@ -26,7 +26,7 @@ describe("Switch", () => {
 });
 
 describe("Segmented", () => {
-  it("marca la opción activa con aria-selected", async () => {
+  it("marks the active option with aria-selected", async () => {
     const user = userEvent.setup();
     function Controlled() {
       const [v, setV] = useState<"day" | "week">("day");
@@ -49,7 +49,7 @@ describe("Segmented", () => {
 });
 
 describe("Chip", () => {
-  it("es un botón conmutable con aria-pressed", () => {
+  it("is a toggle button with aria-pressed", () => {
     render(
       <Chip active onClick={() => {}}>
         Carlos
@@ -59,22 +59,22 @@ describe("Chip", () => {
   });
 });
 
-describe("montos en soles", () => {
+describe("amounts in soles", () => {
   it.each([
     ["30", 3000],
     ["30.5", 3050],
     ["30,50", 3050],
     [" 12 ", 1200],
-  ])("parseSoles(%j) = %i céntimos", (input, cents) => {
+  ])("parseSoles(%j) = %i cents", (input, cents) => {
     expect(parseSoles(input)).toBe(cents);
   });
 
-  it("devuelve NaN para texto vacío o inválido", () => {
+  it("returns NaN for empty or invalid text", () => {
     expect(parseSoles("")).toBeNaN();
     expect(parseSoles("abc")).toBeNaN();
   });
 
-  it("centsToInput omite decimales cuando no hacen falta", () => {
+  it("centsToInput omits decimals when not needed", () => {
     expect(centsToInput(3000)).toBe("30");
     expect(centsToInput(3050)).toBe("30.50");
   });

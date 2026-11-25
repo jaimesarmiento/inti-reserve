@@ -1,8 +1,8 @@
 import { ApiError, ConflictError, NotFoundError, UnauthorizedError } from "./types";
 
 /**
- * fetch hacia la API. En desarrollo Vite reenvía `/api` al backend, así que el
- * navegador ve un solo origen y la cookie de sesión viaja sola.
+ * fetch to the API. In development Vite proxies `/api` to the backend, so the
+ * browser sees a single origin and the session cookie travels on its own.
  */
 export async function http<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;

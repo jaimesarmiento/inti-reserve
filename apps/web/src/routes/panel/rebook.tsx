@@ -10,7 +10,7 @@ import { cn, formatDateLong, whatsappLink } from "@/lib/utils";
 
 const plural = (n: number) => `${n} ${n === 1 ? "día" : "días"}`;
 
-export function PorVolverPage() {
+export function RebookPage() {
   const { data: state } = usePanelData();
   const { data = [], isLoading } = useQuery({ queryKey: ["rebook"], queryFn: () => api.getRebookSuggestions(7) });
   const tz = state?.business.timeZone ?? "America/Lima";

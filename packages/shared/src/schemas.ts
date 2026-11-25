@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { BOOKING_STATUSES } from "./types";
 
-/** Celular peruano: 9 dígitos empezando en 9, con o sin +51. Normaliza a E.164. */
+/** Peruvian mobile: 9 digits starting with 9, with or without +51. Normalized to E.164. */
 export const peruMobileSchema = z
   .string()
   .trim()
@@ -10,8 +10,8 @@ export const peruMobileSchema = z
   .transform((v) => `+51${v.slice(-9)}`);
 
 /**
- * Direcciones que usa la propia app (`/panel`, `/entrar`…). La página pública
- * de un negocio vive en `/:slug`, así que un negocio no puede tomarlas.
+ * Paths used by the app itself (`/panel`, `/entrar`…). A business's public
+ * page lives at `/:slug`, so a business cannot take them.
  */
 export const RESERVED_SLUGS = [
   "alta",
@@ -35,7 +35,7 @@ export const slugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Solo minúsculas, números y guiones")
   .refine((s) => !(RESERVED_SLUGS as readonly string[]).includes(s), "Esa dirección está reservada");
 
-/** "Barbería El Estilo" → "barberia-el-estilo" (para proponer la dirección del enlace). */
+/** "Barbería El Estilo" → "barberia-el-estilo" (to suggest the public link's slug). */
 export function slugify(text: string): string {
   return text
     .normalize("NFD")
@@ -69,7 +69,7 @@ export const availabilityQuerySchema = z.object({
   date: localDateSchema,
 });
 
-/** Cambios de estado de una cita desde el panel (atendida, no asistió, cancelada, adelanto recibido). */
+/** Booking changes from the panel (completed, no-show, cancelled, deposit received). */
 export const updateBookingSchema = z
   .object({
     status: z.enum(BOOKING_STATUSES).optional(),
@@ -83,7 +83,7 @@ export const rescheduleSchema = z.object({
   startsAt: z.iso.datetime(),
 });
 
-/** Rango de días locales [from, to] para listar la agenda (máximo 62 días). */
+/** Range of local days [from, to] to list the agenda (62 days max). */
 export const dateRangeQuerySchema = z
   .object({ from: localDateSchema, to: localDateSchema })
   .refine((r) => r.from <= r.to, "El rango está invertido")

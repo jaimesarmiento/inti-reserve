@@ -51,7 +51,7 @@ const DEFAULT_HOURS: WeeklyHours = {
   6: [{ start: "10:00", end: "16:00" }],
 };
 
-export function EquipoPage() {
+export function TeamPage() {
   const { data: state } = usePanelData();
   const [editing, setEditing] = useState<{ member?: StaffMember } | null>(null);
   const [offFor, setOffFor] = useState<StaffMember | null>(null);
@@ -169,7 +169,7 @@ function HoursEditor({ member, readOnly }: { member: StaffMember; readOnly: bool
   return (
     <div className="p-5 sm:p-6">
       <CardHeader title="Horario semanal" subtitle="Las citas ya reservadas no se mueven si cambias el horario." />
-      {/* fieldset disabled deshabilita (y anuncia) todos los controles si el rol no permite editar. */}
+      {/* fieldset disabled disables (and announces) every control when the role cannot edit. */}
       <fieldset disabled={readOnly} className="min-w-0">
         <legend className="sr-only">Horario semanal de {member.name}</legend>
         <ul className="mt-4 divide-y divide-line">

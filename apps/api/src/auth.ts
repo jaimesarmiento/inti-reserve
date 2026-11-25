@@ -6,18 +6,18 @@ import * as schema from "./db/schema";
 import { webOrigins } from "./lib/origins";
 
 /**
- * Autenticación del panel con Better Auth: cuentas con correo y contraseña,
- * sesiones en Postgres y cookie httpOnly.
+ * Panel authentication with Better Auth: email and password accounts,
+ * sessions in Postgres and an httpOnly cookie.
  *
- * Better Auth solo sabe quién es el usuario. A qué negocio pertenece y con
- * qué rol lo decide nuestra tabla `staff` (columna user_id): ver
+ * Better Auth only knows who the user is. Which business they belong to, and
+ * with which role, is decided by our `staff` table (user_id column): see
  * `middleware/session.ts`.
  */
 export const auth = betterAuth({
   appName: "Inti Reserve",
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
   basePath: "/api/auth",
-  // En desarrollo y tests se usa un secreto fijo; en producción es obligatorio definirlo.
+  // Development and tests use a fixed secret; production must define its own.
   secret: process.env.BETTER_AUTH_SECRET ?? "dev-secret-solo-para-desarrollo-local-0000",
   trustedOrigins: webOrigins,
   database: drizzleAdapter(db, {
@@ -30,15 +30,15 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
   },
   session: {
-    expiresIn: 60 * 60 * 24 * 30, // 30 días
-    updateAge: 60 * 60 * 24, // renueva la sesión una vez al día
+    expiresIn: 60 * 60 * 24 * 30, // 30 days
+    updateAge: 60 * 60 * 24, // refresh the session once a day
   },
   advanced: {
     cookiePrefix: "inti",
     useSecureCookies: process.env.NODE_ENV === "production",
   },
-  // Límite de intentos en las rutas de autenticación (fuerza bruta). Activo también en desarrollo;
-  // solo se apaga en los tests, que registran varias cuentas seguidas.
+  // Rate limit on auth routes (brute force). Also active in development;
+  // only disabled in tests, which register several accounts in a row.
   rateLimit: { enabled: process.env.NODE_ENV !== "test", window: 60, max: 30 },
   telemetry: { enabled: false },
 });

@@ -16,10 +16,10 @@ import type {
 } from "@inti-reserve/shared";
 
 /**
- * Contrato de datos del frontend. Lo cumplen dos implementaciones:
- *  - `real.ts`: la API (Hono + Postgres), con sesión en cookie.
- *  - `demo.ts`: datos simulados en localStorage, para mostrar el producto sin cuenta.
- * Las pantallas no saben cuál están usando.
+ * Frontend data contract, fulfilled by two implementations:
+ *  - `real.ts`: the API (Hono + Postgres), with a cookie session.
+ *  - `demo.ts`: simulated data in localStorage, to show the product without an account.
+ * Screens do not know which one they use.
  */
 
 export interface PublicBusiness {
@@ -42,7 +42,7 @@ export interface CustomerSummary extends Customer {
   spentCents: number;
 }
 
-/** Datos de configuración que usan todas las pantallas del panel. */
+/** Configuration data used by every panel screen. */
 export interface PanelState {
   business: Business;
   services: Service[];
@@ -57,14 +57,14 @@ export interface Account {
 }
 
 export interface DataApi {
-  // Página pública
+  // Public page
   getPublicBusiness(slug: string): Promise<PublicBusiness>;
   getAvailability(slug: string, q: { serviceId: string; date: string; staffId?: string }): Promise<StaffSlots[]>;
   createBooking(slug: string, input: CreateBookingInput): Promise<Booking>;
 
   // Panel: agenda
   getDashboard(): Promise<PanelState>;
-  /** Reservas que tocan el rango de días locales [from, to], ambos inclusive. */
+  /** Bookings touching the local day range [from, to], both inclusive. */
   listBookings(from: string, to: string): Promise<Booking[]>;
   getPanelAvailability(q: {
     serviceId: string;
@@ -78,7 +78,7 @@ export interface DataApi {
   getRebookSuggestions(windowDays?: number): Promise<RebookSuggestion[]>;
   listCustomers(): Promise<CustomerSummary[]>;
 
-  // Panel: configuración
+  // Panel: configuration
   updateBusiness(input: BusinessSettingsInput): Promise<Business>;
   saveService(id: string | undefined, input: ServiceInput): Promise<Service>;
   saveStaff(id: string | undefined, input: StaffInput): Promise<StaffMember>;
@@ -86,7 +86,7 @@ export interface DataApi {
   deleteTimeOff(id: string): Promise<void>;
 }
 
-/** Error de la API con su estado HTTP y, si aplica, errores por campo. */
+/** API error with its HTTP status and, when present, per-field errors. */
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -98,7 +98,7 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
-/** El horario ya no está libre, la dirección ya existe, etc. (409). */
+/** The slot is no longer free, the slug already exists, etc. (409). */
 export class ConflictError extends ApiError {
   constructor(message: string, fields: Record<string, string> = {}) {
     super(message, 409, fields);
@@ -109,7 +109,7 @@ export class NotFoundError extends ApiError {
     super(message, 404);
   }
 }
-/** No hay sesión (401): hay que iniciar sesión. */
+/** No session (401): the user must sign in. */
 export class UnauthorizedError extends ApiError {
   constructor(message = "Inicia sesión para continuar") {
     super(message, 401);

@@ -15,13 +15,13 @@ import { bookings, timeOff, workingHours } from "./db/schema";
 type BusinessRow = { timeZone: string; slotStepMin: number; minNoticeMin: number };
 
 export interface SlotOptions {
-  /** Desde el panel no se exige anticipación mínima y se puede registrar lo ya ocurrido hoy. */
+  /** From the panel there is no minimum notice and earlier slots of today can be recorded. */
   ignoreNotice?: boolean;
-  /** Ignora esta reserva al calcular la ocupación (para reprogramarla). */
+  /** Ignore this booking when computing occupancy (to reschedule it). */
   excludeBookingId?: string;
 }
 
-/** Horarios disponibles de cada profesional para un servicio y un día. Debe correr dentro de withTenant. */
+/** Available slots of each staff member for a service and a day. Must run inside withTenant. */
 export async function staffSlotsForDay(
   tx: Tx,
   business: BusinessRow,
@@ -81,7 +81,7 @@ export async function staffSlotsForDay(
         stepMin: business.slotStepMin,
         weeklyHours,
         busy,
-        // Desde el panel se puede agendar cualquier hueco del día, incluso uno ya pasado.
+        // From the panel any slot of the day can be booked, even one already past.
         now: opts.ignoreNotice ? dayStart.getTime() : now,
         minNoticeMin: opts.ignoreNotice ? 0 : business.minNoticeMin,
       }),

@@ -3,8 +3,8 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
 import { setDemo } from "@/lib/mode";
 
-// Los tests de componentes usan los datos de demostración (sin red); el cliente
-// real se prueba aparte con fetch simulado y en los e2e contra la API.
+// Component tests use the demo data (no network); the real client is tested
+// separately with a mocked fetch and in the e2e tests against the API.
 beforeEach(() => setDemo(true));
 
 afterEach(() => {
@@ -12,10 +12,10 @@ afterEach(() => {
   localStorage.clear();
 });
 
-// jsdom no implementa showModal()/close() de <dialog>. Este polyfill mínimo
-// reproduce lo que nuestros componentes necesitan: el atributo `open` y el
-// evento `close`. El comportamiento real (foco atrapado, Esc, fondo) se prueba
-// en los tests e2e con un navegador de verdad.
+// jsdom does not implement <dialog>'s showModal()/close(). This minimal
+// polyfill covers what our components need: the `open` attribute and the
+// `close` event. Real behavior (focus trap, Esc, backdrop) is covered by the
+// e2e tests in a real browser.
 if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.showModal) {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
@@ -27,7 +27,7 @@ if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.sho
   };
 }
 
-// matchMedia no existe en jsdom; algunos componentes lo consultan (celular / escritorio).
+// jsdom has no matchMedia; some components query it (mobile / desktop).
 if (!window.matchMedia) {
   window.matchMedia = (query: string) =>
     ({

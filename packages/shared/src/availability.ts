@@ -2,32 +2,32 @@ import type { Interval, TimeRange, WeeklyHours } from "./types";
 import { parseHHMM, weekdayOf, zonedToUtc } from "./time";
 
 export interface SlotQuery {
-  /** Día local del negocio, "YYYY-MM-DD". */
+  /** Business-local day, "YYYY-MM-DD". */
   date: string;
   timeZone: string;
-  /** Duración del servicio en minutos. */
+  /** Service duration in minutes. */
   durationMin: number;
-  /** Cada cuántos minutos se ofrece un horario de inicio. */
+  /** How often (in minutes) a start time is offered. */
   stepMin: number;
   weeklyHours: WeeklyHours;
-  /** Citas existentes y bloqueos del profesional (de cualquier día). */
+  /** Existing bookings and time off of the staff member (any day). */
   busy: Interval[];
-  /** Instante actual (epoch ms). */
+  /** Current instant (epoch ms). */
   now: number;
-  /** Anticipación mínima en minutos. */
+  /** Minimum notice in minutes. */
   minNoticeMin: number;
 }
 
 /**
- * Calcula los horarios de inicio disponibles para un profesional en un día.
+ * Computes the available start times for one staff member on one day.
  *
- * Un horario es válido si [inicio, inicio + duración) cabe completo dentro de un
- * tramo laboral, no se superpone con ningún intervalo ocupado y respeta la
- * anticipación mínima. Devuelve epoch ms UTC ordenados.
+ * A slot is valid if [start, start + duration) fits entirely inside a working
+ * range, does not overlap any busy interval and respects the minimum notice.
+ * Returns sorted UTC epoch ms.
  *
- * Es una función pura y sirve para mostrar opciones. La base de datos sigue
- * siendo la autoridad final: la exclusion constraint rechaza superposiciones
- * aunque dos clientes confirmen al mismo tiempo.
+ * It is a pure function used to display options. The database remains the
+ * final authority: the exclusion constraint rejects overlaps even when two
+ * customers confirm at the same time.
  */
 export function computeSlots(q: SlotQuery): number[] {
   if (q.durationMin <= 0 || q.stepMin <= 0) return [];
@@ -52,7 +52,7 @@ export function computeSlots(q: SlotQuery): number[] {
   return [...slots].sort((a, b) => a - b);
 }
 
-/** Intervalos semiabiertos [start, end): terminar a las 10:00 no choca con empezar a las 10:00. */
+/** Half-open intervals [start, end): ending at 10:00 does not clash with starting at 10:00. */
 export function overlaps(a: Interval, b: Interval): boolean {
   return a.start < b.end && b.start < a.end;
 }

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { TimeGrid, visibleHours, type GridColumn } from "./time-grid";
 
 const TZ = "America/Lima";
-const DATE = "2026-11-24"; // martes
+const DATE = "2026-11-24"; // Tuesday
 const at = (h: number, m = 0) => new Date(zonedToUtc(DATE, h * 60 + m, TZ)).toISOString();
 
 const carlos: StaffMember = {
@@ -84,19 +84,19 @@ function renderGrid(overrides: Partial<Parameters<typeof TimeGrid>[0]> = {}) {
 }
 
 describe("visibleHours", () => {
-  it("abarca del inicio más temprano al cierre más tardío, en horas completas", () => {
+  it("spans from the earliest start to the latest close, in whole hours", () => {
     expect(visibleHours([carlos])).toEqual({ startMin: 10 * 60, endMin: 20 * 60 });
   });
 });
 
 describe("TimeGrid", () => {
-  it("cada tramo laboral es un botón con nombre accesible", () => {
+  it("renders each working range as a button with an accessible name", () => {
     renderGrid();
     expect(screen.getByRole("button", { name: "Nueva cita con Carlos, 10:00 a. m. a 2:00 p. m." })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nueva cita con Carlos, 3:00 p. m. a 8:00 p. m." })).toBeInTheDocument();
   });
 
-  it("con teclado, activar un tramo propone su hora de inicio", async () => {
+  it("activating a range with the keyboard proposes its start time", async () => {
     const user = userEvent.setup();
     const props = renderGrid();
     screen.getByRole("button", { name: /Nueva cita con Carlos, 3:00 p\. m\./ }).focus();
@@ -104,7 +104,7 @@ describe("TimeGrid", () => {
     expect(props.onSlotClick).toHaveBeenCalledWith(carlos.id, at(15));
   });
 
-  it("las citas son botones que abren el detalle", async () => {
+  it("renders bookings as buttons that open the details", async () => {
     const user = userEvent.setup();
     const props = renderGrid();
     const event = screen.getByRole("button", { name: /Luis Quispe/ });
@@ -114,7 +114,7 @@ describe("TimeGrid", () => {
     expect(props.onSlotClick).not.toHaveBeenCalled();
   });
 
-  it("muestra los descansos con su motivo", () => {
+  it("shows time off with its reason", () => {
     renderGrid();
     expect(screen.getByText("Trámite personal")).toBeInTheDocument();
   });

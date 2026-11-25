@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
-/** Botones de horario ("10:45 a. m."): los distingue de los botones de día y de navegación. */
+/** Slot buttons ("10:45 a. m."): tells them apart from day and navigation buttons. */
 const slots = (page: Page) => page.getByRole("button", { name: /^\d{1,2}:\d{2}\sp?a?\.\s?m\.$/ });
 
 async function pickFirstSlot(page: Page): Promise<string> {
@@ -25,26 +25,26 @@ async function fillDetailsAndConfirm(page: Page, name: string, phone: string) {
   await page.getByRole("button", { name: "Confirmar reserva" }).click();
 }
 
-test.describe("Página pública de reservas", () => {
-  test("un cliente reserva sin cuenta, de principio a fin", async ({ page }) => {
+test.describe("Public booking page", () => {
+  test("a customer books without an account, end to end", async ({ page }) => {
     await page.goto("/barberia-inti");
     await expect(page.getByRole("heading", { name: "Barbería Inti", level: 1 })).toBeVisible();
-    await expectAccessible(page, "elegir servicio");
+    await expectAccessible(page, "choose a service");
 
     await page.getByRole("button", { name: /Corte clásico/ }).click();
     await expect(page.getByRole("heading", { name: "¿Con quién?" })).toBeVisible();
-    await expectAccessible(page, "elegir profesional");
+    await expectAccessible(page, "choose a staff member");
 
     await page.getByRole("button", { name: /Diego/ }).click();
     await expect(page.getByRole("heading", { name: "Elige día y hora" })).toBeVisible();
     await expect(slots(page).first()).toBeVisible();
-    await expectAccessible(page, "elegir horario");
+    await expectAccessible(page, "choose a slot");
 
     const time = await pickFirstSlot(page);
     await expect(page.getByRole("heading", { name: "Tus datos" })).toBeVisible();
-    // El permiso de avisos nunca viene marcado (consentimiento expreso, Ley 29733).
+    // The notifications consent is never pre-checked (explicit consent, Peru's Law 29733).
     await expect(page.getByRole("checkbox")).not.toBeChecked();
-    await expectAccessible(page, "datos del cliente");
+    await expectAccessible(page, "customer details");
 
     await fillDetailsAndConfirm(page, "Cliente E2E", "12345");
     await expect(page.getByText("Ingresa un celular válido")).toBeVisible();
@@ -55,10 +55,10 @@ test.describe("Página pública de reservas", () => {
     await expect(page.getByRole("heading", { name: "¡Reserva confirmada!" })).toBeVisible();
     await expect(page.getByText("Martes, 24 de noviembre")).toBeVisible();
     await expect(page.getByText(new RegExp(`^${time} \\(45 min\\)$`))).toBeVisible();
-    await expectAccessible(page, "confirmación");
+    await expectAccessible(page, "confirmation");
   });
 
-  test("un servicio con adelanto queda pendiente e indica cómo pagar por Yape", async ({ page }) => {
+  test("a service with a deposit stays pending and explains how to pay with Yape", async ({ page }) => {
     await chooseServiceAndStaff(page, /Corte \+ barba/, /Cualquier profesional/);
     await pickFirstSlot(page);
     await fillDetailsAndConfirm(page, "Cliente Adelanto", "987 333 444");
@@ -68,13 +68,13 @@ test.describe("Página pública de reservas", () => {
     await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", /^https:\/\/wa\.me\/51/);
   });
 
-  test("un horario ya reservado deja de ofrecerse", async ({ page }) => {
+  test("a booked slot is no longer offered", async ({ page }) => {
     await chooseServiceAndStaff(page, /Corte clásico/, /Diego/);
     const taken = await pickFirstSlot(page);
     await fillDetailsAndConfirm(page, "Primera Persona", "987 555 666");
     await expect(page.getByRole("heading", { name: "¡Reserva confirmada!" })).toBeVisible();
 
-    // Otra persona busca el mismo servicio, profesional y día.
+    // Someone else looks for the same service, staff member and day.
     await chooseServiceAndStaff(page, /Corte clásico/, /Diego/);
     await expect(slots(page).first()).toBeVisible();
     await expect(page.getByRole("button", { name: taken, exact: true })).toHaveCount(0);

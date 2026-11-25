@@ -1,11 +1,11 @@
--- Al iniciar sesión todavía no sabemos a qué negocio pertenece el usuario, y
--- RLS (migración 0001) solo deja ver filas del negocio activo. Esta política
--- permite, además, LEER las filas de `staff` del propio usuario, fijado por
--- transacción con set_config('app.user_id', ..., true).
+-- Right after sign-in we do not know yet which business the user belongs to,
+-- and RLS (migration 0001) only exposes rows of the active business. This
+-- policy additionally allows READING the user's own `staff` rows, set per
+-- transaction with set_config('app.user_id', ..., true).
 --
--- Las políticas permisivas se combinan con OR: con app.business_id se ve el
--- equipo del negocio activo; con app.user_id, solo las membresías propias.
--- No habilita escrituras.
+-- Permissive policies are OR-ed: with app.business_id you see the active
+-- business's team; with app.user_id, only your own memberships.
+-- It does not allow writes.
 CREATE POLICY staff_own_membership ON staff
   FOR SELECT
   USING (user_id IS NOT NULL AND user_id = nullif(current_setting('app.user_id', true), ''));

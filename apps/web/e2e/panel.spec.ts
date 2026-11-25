@@ -13,24 +13,24 @@ const PAGES = [
   { path: "/panel/ajustes", heading: "Ajustes" },
 ];
 
-test.describe("Panel: accesibilidad de cada pantalla", () => {
+test.describe("Panel: accessibility of every screen", () => {
   for (const scheme of ["light", "dark"] as const) {
     for (const { path, heading } of PAGES) {
-      test(`${path} (${scheme === "light" ? "claro" : "oscuro"})`, async ({ page }) => {
+      test(`${path} (${scheme} mode)`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme });
         await page.goto(path);
         await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
-        // Espera a que carguen los datos simulados antes de auditar.
+        // Wait for the simulated data to load before auditing.
         await expect(page.getByText("Cargando…")).toHaveCount(0);
-        await expectAccessible(page, `${path} en modo ${scheme}`);
+        await expectAccessible(page, `${path} in ${scheme} mode`);
       });
     }
   }
 });
 
-test.describe("Panel: flujos", () => {
-  test("crear una cita solo con teclado desde la agenda", async ({ page, isMobile }) => {
-    test.skip(isMobile, "El flujo de teclado se prueba en escritorio.");
+test.describe("Panel: flows", () => {
+  test("creates a booking from the agenda using only the keyboard", async ({ page, isMobile }) => {
+    test.skip(isMobile, "The keyboard flow is tested on desktop.");
     await page.goto(`/panel/agenda?date=${TODAY}`);
     const slot = page.getByRole("button", { name: "Nueva cita con Diego, 3:00 p. m. a 8:00 p. m." });
     await slot.focus();
@@ -38,12 +38,12 @@ test.describe("Panel: flujos", () => {
 
     const dialog = page.getByRole("dialog", { name: "Nueva cita" });
     await expect(dialog).toBeVisible();
-    // El foco cae en el primer campo, no en el botón Cerrar.
+    // Focus lands on the first field, not on the Close button.
     await expect(dialog.getByLabel("Celular")).toBeFocused();
-    await page.keyboard.type("987654300"); // Luis Quispe, cliente existente
+    await page.keyboard.type("987654300"); // Luis Quispe, an existing customer
     await expect(dialog.getByText("Cliente registrado: Luis Quispe")).toBeVisible();
 
-    // Las 3:00 p. m. quedan elegidas por venir del tramo; se confirma con teclado.
+    // 3:00 p.m. is preselected because it came from the range; confirm with the keyboard.
     await expect(dialog.getByRole("button", { name: "3:00 p. m." })).toHaveClass(/bg-primary/);
     await dialog.getByRole("button", { name: "Crear cita" }).focus();
     await page.keyboard.press("Enter");
@@ -52,8 +52,8 @@ test.describe("Panel: flujos", () => {
     await expect(page.getByRole("button", { name: /Luis Quispe/ })).toBeVisible();
   });
 
-  test("Esc cierra el diálogo y devuelve el foco", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Se prueba en escritorio.");
+  test("Esc closes the dialog and returns focus", async ({ page, isMobile }) => {
+    test.skip(isMobile, "Tested on desktop.");
     await page.goto("/panel/agenda");
     const trigger = page.getByRole("button", { name: "Nueva cita", exact: true });
     await trigger.click();
@@ -63,8 +63,8 @@ test.describe("Panel: flujos", () => {
     await expect(trigger).toBeFocused();
   });
 
-  test("en celular, la configuración está en el menú Más", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "Solo aplica a la navegación de celular.");
+  test("on mobile, settings live in the More menu", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "Only applies to mobile navigation.");
     await page.goto("/panel");
     await page.getByRole("button", { name: "Más" }).click();
     await page.getByRole("link", { name: "Servicios" }).click();

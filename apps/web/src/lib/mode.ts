@@ -1,7 +1,7 @@
 /**
- * Modo de la app: "real" (API con cuenta) o "demo" (datos simulados en el
- * navegador, para mostrar el producto sin registrarse). Se activa en /demo y
- * se desactiva al salir del demo o al ir a iniciar sesión.
+ * App mode: "real" (API with an account) or "demo" (simulated data in the
+ * browser, to show the product without signing up). Turned on at /demo and off
+ * when leaving the demo or signing in.
  */
 const KEY = "inti-reserve:mode";
 

@@ -12,8 +12,8 @@ import {
 } from "@inti-reserve/shared";
 
 /**
- * Datos de demostración del prototipo. Se generan relativos a "hoy" para que
- * siempre haya agenda del día y clientes por volver.
+ * Demo data. Generated relative to "today" so there is always a day agenda and
+ * customers due for a visit.
  */
 
 export interface DemoState {
@@ -162,22 +162,22 @@ export function createDemoState(now = Date.now()): DemoState {
     });
   };
 
-  // Historial: visitas atendidas hace semanas → candidatos a "volver a reservar".
+  // History: visits completed weeks ago → rebooking candidates.
   add(0, "svc-corte", "stf-carlos", -24, "11:00", "completed");
   add(1, "svc-combo", "stf-diego", -19, "16:00", "completed", true);
   add(2, "svc-barba", "stf-carlos", -15, "17:30", "completed");
   add(3, "svc-corte", "stf-diego", -30, "10:30", "completed");
   add(3, "svc-corte", "stf-diego", -8, "10:30", "no_show");
-  add(4, "svc-corte", "stf-carlos", -26, "12:00", "completed"); // sin consentimiento
+  add(4, "svc-corte", "stf-carlos", -26, "12:00", "completed"); // no consent
   add(5, "svc-corte", "stf-carlos", -10, "15:00", "completed");
   add(8, "svc-tinte", "stf-carlos", -40, "15:00", "completed", true);
-  // Clientes frecuentes (tienen cita próxima, así que no aparecen en "Por volver").
+  // Regular customers (they have an upcoming booking, so they are not rebooking candidates).
   add(6, "svc-corte", "stf-diego", -28, "12:00", "completed");
   add(7, "svc-combo", "stf-carlos", -33, "16:00", "completed", true);
   add(9, "svc-barba", "stf-diego", -21, "17:00", "completed");
   add(5, "svc-corte", "stf-diego", -35, "11:00", "completed");
 
-  // Agenda de hoy y próximos días.
+  // Today's and the next days' agenda.
   add(6, "svc-corte", "stf-carlos", 0, "10:00", "completed");
   add(7, "svc-combo", "stf-carlos", 0, "11:00", "confirmed", true);
   add(9, "svc-barba", "stf-diego", 0, "10:30", "confirmed");
@@ -185,7 +185,7 @@ export function createDemoState(now = Date.now()): DemoState {
   add(2, "svc-corte", "stf-carlos", 0, "17:00", "confirmed");
   add(0, "svc-corte", "stf-diego", 1, "11:00", "cancelled");
   add(9, "svc-corte", "stf-carlos", 2, "15:30", "confirmed");
-  // (Sin citas futuras para Luis, Andrés, Renzo y Álvaro: son los clientes "por volver".)
+  // (No upcoming bookings for Luis, Andrés, Renzo and Álvaro: they are the rebooking candidates.)
   add(7, "svc-barba", "stf-carlos", 1, "10:00", "confirmed");
   add(4, "svc-tinte", "stf-carlos", 1, "15:30", "pending_deposit");
   add(6, "svc-combo", "stf-diego", 1, "12:00", "confirmed", true);
@@ -196,7 +196,7 @@ export function createDemoState(now = Date.now()): DemoState {
   add(9, "svc-barba", "stf-carlos", 5, "10:30", "confirmed");
   add(4, "svc-combo", "stf-diego", 5, "11:00", "pending_deposit");
 
-  // Descansos y bloqueos puntuales.
+  // Time off and one-off blocks.
   const block = (staffId: string, dayOffset: number, from: number, to: number, reason: string): TimeOff => {
     const date = addDays(today, dayOffset);
     return {

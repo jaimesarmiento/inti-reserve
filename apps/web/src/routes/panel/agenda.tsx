@@ -69,7 +69,7 @@ export function AgendaPage() {
   const staffList = state?.staff ?? [];
   const selectedStaff = search.staff ?? staffList[0]?.id;
 
-  // En Día: escritorio muestra todo el equipo; celular, un profesional a la vez.
+  // Day view: desktop shows the whole team; mobile, one staff member at a time.
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const dayStaff = mobile
     ? staffList.filter((s) => s.id === selectedStaff)
@@ -185,7 +185,7 @@ export function AgendaPage() {
       />
 
       <Card className="overflow-hidden">
-        {/* Barra de herramientas */}
+        {/* Toolbar */}
         <div className="flex flex-col gap-4 border-b border-line p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" aria-label="Anterior" onClick={() => step(-1)}>
@@ -209,7 +209,7 @@ export function AgendaPage() {
           <Segmented value={view} onChange={(v) => set({ view: v })} options={VIEWS} className="self-start" />
         </div>
 
-        {/* Filtros */}
+        {/* Filters */}
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
           {staffList.map((s) => {
             const single = view === "week" || (view === "day" && mobile);
@@ -352,7 +352,7 @@ function MonthView({
               >
                 {parseLocalDate(d).day}
               </span>
-              {/* Celular: puntos; escritorio: primeras citas */}
+              {/* Mobile: dots; desktop: first bookings */}
               <span className="flex flex-wrap gap-0.5 sm:hidden">
                 {items.slice(0, 4).map((b) => (
                   <span
@@ -373,7 +373,7 @@ function MonthView({
                       className="size-1.5 shrink-0 rounded-full"
                       style={{ backgroundColor: lookups.staff.get(b.staffId)?.color }}
                     />
-                    {/* 24 h: más corto y sin ambigüedad a.m./p.m. */}
+                    {/* 24 h: shorter and without a.m./p.m. ambiguity */}
                     <span className="hidden shrink-0 tabular-nums @[7.5rem]:inline">
                       {localTimeOf(Date.parse(b.startsAt), tz)}
                     </span>

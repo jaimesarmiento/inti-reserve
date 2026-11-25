@@ -1,9 +1,9 @@
--- Migración escrita a mano: lo que Drizzle no modela directamente.
+-- Hand-written migration: what Drizzle does not model directly.
 
--- 1) Nunca dos citas superpuestas para el mismo profesional.
---    La base de datos lo garantiza aunque dos clientes confirmen en el mismo
---    milisegundo: la segunda inserción falla con SQLSTATE 23P01 y la API responde 409.
---    Las citas canceladas o con ausencia liberan el horario.
+-- 1) Never two overlapping bookings for the same staff member.
+--    The database guarantees it even if two customers confirm in the same
+--    millisecond: the second insert fails with SQLSTATE 23P01 and the API answers 409.
+--    Cancelled and no-show bookings free the slot.
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 --> statement-breakpoint
 ALTER TABLE "bookings" ADD CONSTRAINT "bookings_no_overlap"
@@ -14,11 +14,11 @@ ALTER TABLE "bookings" ADD CONSTRAINT "bookings_no_overlap"
   WHERE ("status" IN ('pending_deposit', 'confirmed', 'completed'));
 --> statement-breakpoint
 
--- 2) Row Level Security: cada fila solo es visible para el negocio activo,
---    fijado por transacción con set_config('app.business_id', ..., true).
---    Ojo: los superusuarios ignoran RLS. En producción la API debe conectarse
---    con un rol sin SUPERUSER ni BYPASSRLS.
---    `businesses` queda fuera: es el directorio público de negocios por slug.
+-- 2) Row Level Security: each row is only visible to the active business,
+--    set per transaction with set_config('app.business_id', ..., true).
+--    Note: superusers bypass RLS. In production the API must connect with a
+--    role without SUPERUSER or BYPASSRLS.
+--    `businesses` is excluded: it is the public directory of businesses by slug.
 DO $$
 DECLARE
   t text;

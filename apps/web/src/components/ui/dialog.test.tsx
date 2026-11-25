@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Dialog } from "./dialog";
 
 describe("Dialog", () => {
-  it("no renderiza el contenido cuando está cerrado", () => {
+  it("does not render content while closed", () => {
     render(
       <Dialog open={false} onClose={() => {}} title="Nueva cita">
         <p>Contenido</p>
@@ -13,7 +13,7 @@ describe("Dialog", () => {
     expect(screen.queryByText("Contenido")).not.toBeInTheDocument();
   });
 
-  it("muestra título y descripción, y enfoca el campo marcado con data-autofocus", () => {
+  it("shows title and description and focuses the data-autofocus field", () => {
     render(
       <Dialog open onClose={() => {}} title="Nueva cita" description="Para reservas por teléfono">
         <input aria-label="Celular" data-autofocus />
@@ -24,7 +24,7 @@ describe("Dialog", () => {
     expect(screen.getByLabelText("Celular")).toHaveFocus();
   });
 
-  it("el botón Cerrar avisa al padre", async () => {
+  it("notifies the parent from the Close button", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(

@@ -18,7 +18,7 @@ const toCustomer = (c: CustomerRow): Customer => ({
 });
 
 export const customerRoutes = new Hono<PanelEnv>()
-  /** Clientes con su historial resumido, calculado en Postgres. */
+  /** Customers with a history summary computed in Postgres. */
   .get("/customers", async (c) => {
     const rows = await withTenant(c.get("business").id, (tx) =>
       tx
@@ -60,7 +60,7 @@ export const customerRoutes = new Hono<PanelEnv>()
     });
   })
 
-  /** Clientes a quienes ya les toca volver (misma regla que el prototipo, en @inti-reserve/shared). */
+  /** Customers due for their next visit (same rule as the prototype, in @inti-reserve/shared). */
   .get(
     "/rebook",
     validate("query", z.object({ windowDays: z.coerce.number().int().min(0).max(60).default(7) })),

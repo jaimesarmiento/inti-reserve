@@ -1,15 +1,15 @@
 import { createAuthClient } from "better-auth/react";
 
 /**
- * Cliente de Better Auth. Usa el mismo origen que la app (en desarrollo Vite
- * reenvía /api al backend), así la cookie de sesión es de primera parte.
+ * Better Auth client. Uses the app's own origin (in development Vite proxies
+ * /api to the backend), so the session cookie is first-party.
  */
 export const authClient = createAuthClient({
   baseURL: typeof window === "undefined" ? "http://localhost:5173" : window.location.origin,
   basePath: "/api/auth",
 });
 
-/** Mensajes en español para los errores de Better Auth que ve el usuario. */
+/** Spanish messages for the Better Auth errors users see. */
 export function authErrorMessage(error: { code?: string; message?: string; status?: number } | null): string {
   switch (error?.code) {
     case "INVALID_EMAIL_OR_PASSWORD":
