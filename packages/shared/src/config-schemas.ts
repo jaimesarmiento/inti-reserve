@@ -78,6 +78,14 @@ export const timeOffInputSchema = z
   });
 export type TimeOffInput = z.infer<typeof timeOffInputSchema>;
 
+/** Alta de un negocio nuevo por un usuario recién registrado. */
+export const onboardingSchema = z.object({
+  businessName: z.string().trim().min(2, "Ingresa el nombre del negocio").max(80),
+  slug: slugSchema,
+  ownerName: z.string().trim().min(2, "Ingresa tu nombre").max(60),
+});
+export type OnboardingInput = z.infer<typeof onboardingSchema>;
+
 export const SLOT_STEPS = [5, 10, 15, 20, 30, 60] as const;
 
 export const businessSettingsSchema = z.object({

@@ -15,6 +15,27 @@
       "when": 1795467896220,
       "tag": "0001_constraints_and_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795479721629,
+      "tag": "0002_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795479722684,
+      "tag": "0003_rls_usuario",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795480043019,
+      "tag": "0004_bookings_cascada",
+      "breakpoints": true
     }
   ]
 }

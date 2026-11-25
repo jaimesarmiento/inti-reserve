@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, lt } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, ne } from "drizzle-orm";
 import {
   BLOCKING_STATUSES,
   addDays,
@@ -14,6 +14,13 @@ import { bookings, timeOff, workingHours } from "./db/schema";
 
 type BusinessRow = { timeZone: string; slotStepMin: number; minNoticeMin: number };
 
+export interface SlotOptions {
+  /** Desde el panel no se exige anticipación mínima y se puede registrar lo ya ocurrido hoy. */
+  ignoreNotice?: boolean;
+  /** Ignora esta reserva al calcular la ocupación (para reprogramarla). */
+  excludeBookingId?: string;
+}
+
 /** Horarios disponibles de cada profesional para un servicio y un día. Debe correr dentro de withTenant. */
 export async function staffSlotsForDay(
   tx: Tx,
@@ -22,6 +29,7 @@ export async function staffSlotsForDay(
   staffIds: string[],
   date: string,
   now: number,
+  opts: SlotOptions = {},
 ): Promise<Map<string, number[]>> {
   const result = new Map<string, number[]>();
   if (staffIds.length === 0) return result;
@@ -44,6 +52,7 @@ export async function staffSlotsForDay(
           inArray(bookings.status, [...BLOCKING_STATUSES]),
           lt(bookings.startsAt, dayEnd),
           gt(bookings.endsAt, dayStart),
+          opts.excludeBookingId ? ne(bookings.id, opts.excludeBookingId) : undefined,
         ),
       ),
     tx
@@ -72,8 +81,9 @@ export async function staffSlotsForDay(
         stepMin: business.slotStepMin,
         weeklyHours,
         busy,
-        now,
-        minNoticeMin: business.minNoticeMin,
+        // Desde el panel se puede agendar cualquier hueco del día, incluso uno ya pasado.
+        now: opts.ignoreNotice ? dayStart.getTime() : now,
+        minNoticeMin: opts.ignoreNotice ? 0 : business.minNoticeMin,
       }),
     );
   }

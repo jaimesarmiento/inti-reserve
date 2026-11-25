@@ -23,8 +23,21 @@ export function withTenant<T>(businessId: string, fn: (tx: Tx) => Promise<T>): P
   });
 }
 
+/**
+ * Transacción con el usuario autenticado fijado para RLS: solo permite leer
+ * sus propias membresías en `staff` (política de la migración 0003).
+ */
+export function withUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.user_id', ${userId}, true)`);
+    return fn(tx);
+  });
+}
+
 /** Código SQLSTATE de Postgres para violación de exclusion constraint. */
 export const EXCLUSION_VIOLATION = "23P01";
+/** Código SQLSTATE de Postgres para violación de unicidad. */
+export const UNIQUE_VIOLATION = "23505";
 
 export function pgErrorCode(err: unknown): string | undefined {
   let e: unknown = err;

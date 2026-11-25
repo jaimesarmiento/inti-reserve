@@ -37,7 +37,22 @@ export const availabilityQuerySchema = z.object({
   date: localDateSchema,
 });
 
-export const updateBookingStatusSchema = z.object({
-  status: z.enum(BOOKING_STATUSES),
-  depositPaid: z.boolean().optional(),
+/** Cambios de estado de una cita desde el panel (atendida, no asistió, cancelada, adelanto recibido). */
+export const updateBookingSchema = z
+  .object({
+    status: z.enum(BOOKING_STATUSES).optional(),
+    depositPaid: z.boolean().optional(),
+  })
+  .refine((v) => v.status !== undefined || v.depositPaid !== undefined, "Indica qué cambiar");
+export type UpdateBookingInput = z.infer<typeof updateBookingSchema>;
+
+export const rescheduleSchema = z.object({
+  staffId: z.string().min(1),
+  startsAt: z.iso.datetime(),
 });
+
+/** Rango de días locales [from, to] para listar la agenda (máximo 62 días). */
+export const dateRangeQuerySchema = z
+  .object({ from: localDateSchema, to: localDateSchema })
+  .refine((r) => r.from <= r.to, "El rango está invertido")
+  .refine((r) => (Date.parse(r.to) - Date.parse(r.from)) / 86_400_000 <= 62, "Máximo 62 días por consulta");
