@@ -17,8 +17,8 @@ import {
 } from "@inti-reserve/shared";
 import { CalendarOff, Check, Pencil, Plus, Trash2, UserPlus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { usePanelData } from "@/components/panel/panel-context";
-import { PageHeader } from "@/components/panel/shell";
+import { useCanManage, usePanelData } from "@/components/panel/panel-context";
+import { PageHeader, ReadOnlyNote } from "@/components/panel/shell";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,7 @@ export function EquipoPage() {
   const { data: state } = usePanelData();
   const [editing, setEditing] = useState<{ member?: StaffMember } | null>(null);
   const [offFor, setOffFor] = useState<StaffMember | null>(null);
+  const canManage = useCanManage();
 
   if (!state) return null;
 
@@ -64,11 +65,15 @@ export function EquipoPage() {
         title="Equipo y horarios"
         subtitle="Quién atiende, qué servicios hace, en qué horario y cuándo descansa."
         actions={
-          <Button onClick={() => setEditing({})}>
-            <UserPlus /> Agregar profesional
-          </Button>
+          canManage && (
+            <Button onClick={() => setEditing({})}>
+              <UserPlus /> Agregar profesional
+            </Button>
+          )
         }
       />
+
+      {!canManage && <ReadOnlyNote />}
 
       {state.staff.map((member) => (
         <Card key={member.id} className="overflow-hidden">
@@ -90,18 +95,21 @@ export function EquipoPage() {
                 </p>
               </div>
             </div>
-            <Button variant="outline" onClick={() => setEditing({ member })} className="self-start sm:self-auto">
-              <Pencil /> Editar datos
-            </Button>
+            {canManage && (
+              <Button variant="outline" onClick={() => setEditing({ member })} className="self-start sm:self-auto">
+                <Pencil /> Editar datos
+              </Button>
+            )}
           </div>
 
           <div className="grid xl:grid-cols-[1.5fr_1fr] xl:divide-x xl:divide-line [&>*]:min-w-0">
-            <HoursEditor key={member.id} member={member} />
+            <HoursEditor key={member.id} member={member} readOnly={!canManage} />
             <TimeOffList
               member={member}
               timeOff={state.timeOff.filter((t) => t.staffId === member.id)}
               tz={state.business.timeZone}
               onAdd={() => setOffFor(member)}
+              readOnly={!canManage}
             />
           </div>
         </Card>
@@ -136,7 +144,7 @@ export function EquipoPage() {
 
 // ---------------------------------------------------------------------------
 
-function HoursEditor({ member }: { member: StaffMember }) {
+function HoursEditor({ member, readOnly }: { member: StaffMember; readOnly: boolean }) {
   const qc = useQueryClient();
   const [hours, setHours] = useState<WeeklyHours>(member.weeklyHours);
   const [saved, setSaved] = useState(false);
@@ -161,94 +169,100 @@ function HoursEditor({ member }: { member: StaffMember }) {
   return (
     <div className="p-5 sm:p-6">
       <CardHeader title="Horario semanal" subtitle="Las citas ya reservadas no se mueven si cambias el horario." />
-      <ul className="mt-4 divide-y divide-line">
-        {DAYS.map(({ idx, label }) => {
-          const ranges = hours[idx];
-          const open = ranges.length > 0;
-          const err = dayError(idx);
-          return (
-            <li key={idx} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:gap-4">
-              <div className="flex w-36 shrink-0 items-center gap-3 sm:pt-2">
-                <Switch
-                  checked={open}
-                  label={`${label}: ${open ? "cerrar" : "abrir"}`}
-                  onChange={(v) => update(idx, () => (v ? [{ start: "10:00", end: "19:00" }] : []))}
-                />
-                <span className={cn("text-sm font-medium", !open && "text-subtle")}>{label}</span>
-              </div>
-              <div className="min-w-0 flex-1 space-y-2">
-                {!open && <p className="text-sm text-subtle sm:pt-2">No atiende</p>}
-                {ranges.map((r, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <Input
-                      type="time"
-                      step={900}
-                      value={r.start}
-                      aria-label={`${label}, tramo ${i + 1}, desde`}
-                      onChange={(e) =>
-                        update(idx, (rs) => rs.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))
+      {/* fieldset disabled deshabilita (y anuncia) todos los controles si el rol no permite editar. */}
+      <fieldset disabled={readOnly} className="min-w-0">
+        <legend className="sr-only">Horario semanal de {member.name}</legend>
+        <ul className="mt-4 divide-y divide-line">
+          {DAYS.map(({ idx, label }) => {
+            const ranges = hours[idx];
+            const open = ranges.length > 0;
+            const err = dayError(idx);
+            return (
+              <li key={idx} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:gap-4">
+                <div className="flex w-36 shrink-0 items-center gap-3 sm:pt-2">
+                  <Switch
+                    checked={open}
+                    label={`${label}: ${open ? "cerrar" : "abrir"}`}
+                    onChange={(v) => update(idx, () => (v ? [{ start: "10:00", end: "19:00" }] : []))}
+                  />
+                  <span className={cn("text-sm font-medium", !open && "text-subtle")}>{label}</span>
+                </div>
+                <div className="min-w-0 flex-1 space-y-2">
+                  {!open && <p className="text-sm text-subtle sm:pt-2">No atiende</p>}
+                  {ranges.map((r, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <Input
+                        type="time"
+                        step={900}
+                        value={r.start}
+                        aria-label={`${label}, tramo ${i + 1}, desde`}
+                        onChange={(e) =>
+                          update(idx, (rs) => rs.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))
+                        }
+                        className="h-10 w-32"
+                      />
+                      <span className="text-muted">–</span>
+                      <Input
+                        type="time"
+                        step={900}
+                        value={r.end}
+                        aria-label={`${label}, tramo ${i + 1}, hasta`}
+                        onChange={(e) =>
+                          update(idx, (rs) => rs.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))
+                        }
+                        className="h-10 w-32"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Quitar tramo ${i + 1} del ${label.toLowerCase()}`}
+                        onClick={() => update(idx, (rs) => rs.filter((_, j) => j !== i))}
+                      >
+                        <X />
+                      </Button>
+                    </div>
+                  ))}
+                  {open && !readOnly && (
+                    <button
+                      type="button"
+                      className="text-sm font-medium text-muted underline-offset-2 hover:text-fg hover:underline"
+                      onClick={() =>
+                        update(idx, (rs) => {
+                          const last = rs[rs.length - 1];
+                          const start = last ? Math.min(parseHHMM(last.end) + 60, 22 * 60) : 15 * 60;
+                          const fmt = (m: number) =>
+                            `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+                          return [...rs, { start: fmt(start), end: fmt(Math.min(start + 120, 23 * 60 + 45)) }];
+                        })
                       }
-                      className="h-10 w-32"
-                    />
-                    <span className="text-muted">–</span>
-                    <Input
-                      type="time"
-                      step={900}
-                      value={r.end}
-                      aria-label={`${label}, tramo ${i + 1}, hasta`}
-                      onChange={(e) =>
-                        update(idx, (rs) => rs.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))
-                      }
-                      className="h-10 w-32"
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Quitar tramo ${i + 1} del ${label.toLowerCase()}`}
-                      onClick={() => update(idx, (rs) => rs.filter((_, j) => j !== i))}
                     >
-                      <X />
-                    </Button>
-                  </div>
-                ))}
-                {open && (
-                  <button
-                    type="button"
-                    className="text-sm font-medium text-muted underline-offset-2 hover:text-fg hover:underline"
-                    onClick={() =>
-                      update(idx, (rs) => {
-                        const last = rs[rs.length - 1];
-                        const start = last ? Math.min(parseHHMM(last.end) + 60, 22 * 60) : 15 * 60;
-                        const fmt = (m: number) =>
-                          `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-                        return [...rs, { start: fmt(start), end: fmt(Math.min(start + 120, 23 * 60 + 45)) }];
-                      })
-                    }
-                  >
-                    + Agregar tramo (p. ej. después del almuerzo)
-                  </button>
-                )}
-                {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-4 flex items-center justify-end gap-3">
-        {saved && !dirty && (
-          <span className="flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-300">
-            <Check className="size-4" /> Horario guardado
-          </span>
-        )}
-        {dirty && (
-          <Button variant="ghost" onClick={() => setHours(member.weeklyHours)}>
-            Descartar
+                      + Agregar tramo (p. ej. después del almuerzo)
+                    </button>
+                  )}
+                  {err && <p className="text-xs text-red-600 dark:text-red-400">{err}</p>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+      {!readOnly && (
+        <div className="mt-4 flex items-center justify-end gap-3">
+          {saved && !dirty && (
+            <span className="flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-300">
+              <Check className="size-4" /> Horario guardado
+            </span>
+          )}
+          {dirty && (
+            <Button variant="ghost" onClick={() => setHours(member.weeklyHours)}>
+              Descartar
+            </Button>
+          )}
+          <Button disabled={!dirty || !validation.success || mutation.isPending} onClick={() => mutation.mutate()}>
+            {mutation.isPending ? "Guardando…" : "Guardar horario"}
           </Button>
-        )}
-        <Button disabled={!dirty || !validation.success || mutation.isPending} onClick={() => mutation.mutate()}>
-          {mutation.isPending ? "Guardando…" : "Guardar horario"}
-        </Button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -260,11 +274,13 @@ function TimeOffList({
   timeOff,
   tz,
   onAdd,
+  readOnly,
 }: {
   member: StaffMember;
   timeOff: TimeOff[];
   tz: string;
   onAdd: () => void;
+  readOnly: boolean;
 }) {
   const qc = useQueryClient();
   const remove = useMutation({
@@ -282,9 +298,11 @@ function TimeOffList({
         title="Descansos"
         subtitle="Próximos bloqueos de agenda"
         action={
-          <Button variant="outline" size="sm" onClick={onAdd}>
-            <Plus /> Agregar
-          </Button>
+          !readOnly && (
+            <Button variant="outline" size="sm" onClick={onAdd}>
+              <Plus /> Agregar
+            </Button>
+          )
         }
       />
       {upcoming.length === 0 ? (
@@ -311,15 +329,17 @@ function TimeOffList({
                     {fullDay ? "Todo el día" : `${formatTime(s, tz)} – ${formatTime(e, tz)}`}
                   </p>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Quitar descanso «${t.reason ?? "Bloqueado"}»`}
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate(t.id)}
-                >
-                  <Trash2 />
-                </Button>
+                {!readOnly && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Quitar descanso «${t.reason ?? "Bloqueado"}»`}
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate(t.id)}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
               </li>
             );
           })}

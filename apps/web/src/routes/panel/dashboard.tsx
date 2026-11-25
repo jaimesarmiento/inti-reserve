@@ -12,20 +12,26 @@ import {
   type Booking,
 } from "@inti-reserve/shared";
 import { ArrowUpRight, CalendarCheck, Check, ExternalLink, Plus, Repeat, UserX, Wallet, X } from "lucide-react";
-import { useLookups, usePanelActions, usePanelData, useUpdateBooking } from "@/components/panel/panel-context";
+import {
+  useAccount,
+  useLookups,
+  usePanelActions,
+  usePanelData,
+  useUpdateBooking,
+} from "@/components/panel/panel-context";
 import { PageHeader } from "@/components/panel/shell";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, StatCard } from "@/components/ui/card";
 import { api } from "@/lib/api";
-import type { DemoState } from "@/lib/mock-data";
+import type { PanelState } from "@/lib/api";
 import { cn, formatDateLong, formatTime } from "@/lib/utils";
 
 const active = (b: Booking) => b.status !== "cancelled";
 
 /** Minutos de trabajo, ocupados y bloqueados del equipo en un día. */
-function occupancy(state: DemoState, bookings: Booking[], date: string) {
+function occupancy(state: PanelState, bookings: Booking[], date: string) {
   const tz = state.business.timeZone;
   const dayStart = zonedToUtc(date, 0, tz);
   const clip = (s: number, e: number, r: { start: number; end: number }) =>
@@ -56,6 +62,7 @@ export function DashboardPage() {
   const lookups = useLookups(state);
   const { openNewBooking, openDetails } = usePanelActions();
   const update = useUpdateBooking();
+  const { data: account } = useAccount();
   const tz = state?.business.timeZone ?? "America/Lima";
   const now = useNow();
   const today = localDateOf(now, tz);
@@ -91,12 +98,14 @@ export function DashboardPage() {
     today,
   );
   const pct = (n: number) => (occ.work ? Math.round((n / occ.work) * 100) : 0);
-  const owner = state.staff.find((s) => s.role === "owner");
+  const greetingName = (account?.user.name ?? state.staff.find((s) => s.role === "owner")?.name ?? "").split(" ")[0];
+  const hasServices = state.services.some((s) => s.active);
+  const hasBookableStaff = state.staff.some((st) => st.serviceIds.length > 0);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Hola, ${owner?.name ?? ""}`}
+        title={`Hola, ${greetingName}`}
         subtitle={`Así va ${state.business.name} hoy, ${formatDateLong(today, tz).toLowerCase()}.`}
         actions={
           <>
@@ -114,6 +123,10 @@ export function DashboardPage() {
           </>
         }
       />
+
+      {(!hasServices || !hasBookableStaff) && (
+        <GettingStarted hasServices={hasServices} hasBookableStaff={hasBookableStaff} slug={state.business.slug} />
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
@@ -313,6 +326,79 @@ export function DashboardPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+/** Guía para un negocio recién creado: sin servicios o sin nadie que los realice, la página no recibe reservas. */
+function GettingStarted({
+  hasServices,
+  hasBookableStaff,
+  slug,
+}: {
+  hasServices: boolean;
+  hasBookableStaff: boolean;
+  slug: string;
+}) {
+  const steps = [
+    {
+      done: hasServices,
+      title: "Crea tus servicios",
+      text: "Nombre, duración y precio.",
+      to: "/panel/servicios" as const,
+    },
+    {
+      done: hasBookableStaff,
+      title: "Indica quién los realiza y en qué horario",
+      text: "Sin esto, tu página no muestra horarios.",
+      to: "/panel/equipo" as const,
+    },
+  ];
+  return (
+    <Card tone="accent" className="p-5 sm:p-6">
+      <h2 className="text-lg font-semibold">Primeros pasos</h2>
+      <p className="mt-0.5 text-sm opacity-80">Dos pasos y tu página de reservas queda lista para compartir.</p>
+      <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+        {steps.map((st, i) => (
+          <li key={st.title}>
+            <Link
+              to={st.to}
+              className="flex h-full gap-3 rounded-2xl bg-surface p-4 text-fg transition hover:shadow-md"
+            >
+              <span
+                className={cn(
+                  "grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                  st.done ? "bg-emerald-600 text-white" : "bg-primary text-primary-fg",
+                )}
+                aria-hidden
+              >
+                {st.done ? <Check className="size-4" /> : i + 1}
+              </span>
+              <span>
+                <span className="block font-medium">
+                  {st.title}
+                  {st.done && <span className="sr-only"> (hecho)</span>}
+                </span>
+                <span className="block text-sm text-muted">{st.text}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+        <li className="flex gap-3 rounded-2xl bg-surface p-4">
+          <span
+            className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-fg"
+            aria-hidden
+          >
+            3
+          </span>
+          <span>
+            <span className="block font-medium">Comparte tu enlace</span>
+            <span className="block text-sm break-all text-muted">
+              {window.location.host}/{slug}
+            </span>
+          </span>
+        </li>
+      </ol>
+    </Card>
   );
 }
 

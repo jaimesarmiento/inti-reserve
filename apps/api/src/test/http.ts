@@ -1,8 +1,9 @@
+import { webOrigins } from "../lib/origins";
 import { addDays, localDateOf, weekdayOf, zonedToUtc } from "@inti-reserve/shared";
 import { app } from "../app";
 
 /** Origen permitido: Better Auth rechaza POST con cookies desde otros orígenes (CSRF). */
-const ORIGIN = process.env.WEB_ORIGIN ?? "http://localhost:5173";
+const ORIGIN = webOrigins[0]!;
 export const TZ = "America/Lima";
 
 /** Identificador único por ejecución, para no chocar con datos de otras corridas. */

@@ -8,7 +8,7 @@ import { accountRoutes } from "./routes/account";
 import { panelRoutes } from "./routes/panel";
 import { publicRoutes } from "./routes/public";
 
-const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:5173";
+import { webOrigins } from "./lib/origins";
 
 export const app = new Hono();
 
@@ -17,7 +17,7 @@ if (process.env.NODE_ENV !== "test") app.use(logger());
 app
   .use(secureHeaders())
   // credentials: la sesión viaja en una cookie httpOnly.
-  .use("/api/*", cors({ origin: webOrigin, credentials: true }))
+  .use("/api/*", cors({ origin: webOrigins, credentials: true }))
   .get("/api/health", (c) => c.json({ ok: true, service: "inti-reserve-api" }))
   .on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
   .route("/api/public", publicRoutes)

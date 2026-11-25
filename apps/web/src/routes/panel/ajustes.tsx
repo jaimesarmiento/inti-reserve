@@ -2,12 +2,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SLOT_STEPS, businessSettingsSchema, type Business } from "@inti-reserve/shared";
 import { Check, Copy, ExternalLink, Link2, Store, Timer } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { usePanelData } from "@/components/panel/panel-context";
-import { PageHeader } from "@/components/panel/shell";
+import { useCanManage, usePanelData } from "@/components/panel/panel-context";
+import { PageHeader, ReadOnlyNote } from "@/components/panel/shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
-import { api } from "@/lib/api";
+import { ApiError, ConflictError, api } from "@/lib/api";
 
 const NOTICE_OPTIONS = [
   { value: 0, label: "Sin anticipación" },
@@ -40,6 +40,7 @@ function SettingsForm({ business }: { business: Business }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
+  const canManage = useCanManage();
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => {
     setSaved(false);
     setForm((f) => ({ ...f, [k]: v }));
@@ -50,6 +51,11 @@ function SettingsForm({ business }: { business: Business }) {
     onSuccess: () => {
       setSaved(true);
       void qc.invalidateQueries();
+    },
+    onError: (err) => {
+      // Con la API real, la dirección puede estar tomada por otro negocio (409).
+      if (err instanceof ConflictError) setErrors({ slug: err.fields.slug ?? err.message, ...err.fields });
+      else setErrors({ form: err instanceof ApiError ? err.message : "No se pudieron guardar los cambios." });
     },
   });
 
@@ -95,9 +101,11 @@ function SettingsForm({ business }: { business: Business }) {
                 <Check className="size-4" /> Cambios guardados
               </span>
             )}
-            <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Guardando…" : "Guardar cambios"}
-            </Button>
+            {canManage && (
+              <Button type="submit" disabled={mutation.isPending}>
+                {mutation.isPending ? "Guardando…" : "Guardar cambios"}
+              </Button>
+            )}
           </>
         }
       />
@@ -134,7 +142,19 @@ function SettingsForm({ business }: { business: Business }) {
         </div>
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
+      {!canManage && <ReadOnlyNote />}
+      {errors.form && (
+        <p
+          role="alert"
+          className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-400/10 dark:text-red-300"
+        >
+          {errors.form}
+        </p>
+      )}
+
+      {/* fieldset disabled: un profesional ve los ajustes pero no puede cambiarlos. */}
+      <fieldset disabled={!canManage} className="grid min-w-0 gap-4 xl:grid-cols-2 [&>*]:min-w-0">
+        <legend className="sr-only">Ajustes del negocio</legend>
         <Section icon={<Store />} title="Datos del negocio" subtitle="Se muestran en tu página de reservas.">
           <Field label="Nombre" required error={errors.name}>
             <Input value={form.name} onChange={(e) => set("name", e.target.value)} aria-invalid={!!errors.name} />
@@ -223,15 +243,20 @@ function SettingsForm({ business }: { business: Business }) {
 
           <Section icon={<Link2 />} title="Dirección del enlace" subtitle="La parte final de tu enlace de reservas.">
             <Field label="Identificador" required error={errors.slug} hint="Solo minúsculas, números y guiones.">
-              <div className="flex items-center rounded-xl border border-line bg-surface focus-within:border-primary">
-                <span className="truncate pl-3.5 text-sm text-muted">{window.location.host}/</span>
-                <input
-                  value={form.slug}
-                  onChange={(e) => set("slug", e.target.value)}
-                  className="h-11 min-w-0 flex-1 bg-transparent pr-3.5 text-sm outline-none"
-                  aria-invalid={!!errors.slug}
-                />
-              </div>
+              {(aria) => (
+                <div className="flex items-center rounded-xl border border-line bg-surface focus-within:border-primary">
+                  <span className="truncate pl-3.5 text-sm text-muted" aria-hidden>
+                    {window.location.host}/
+                  </span>
+                  <input
+                    {...aria}
+                    value={form.slug}
+                    onChange={(e) => set("slug", e.target.value)}
+                    className="h-11 min-w-0 flex-1 bg-transparent pr-3.5 text-sm outline-none"
+                    aria-invalid={!!errors.slug}
+                  />
+                </div>
+              )}
             </Field>
             {slugChanged && (
               <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
@@ -240,7 +265,7 @@ function SettingsForm({ business }: { business: Business }) {
             )}
           </Section>
         </div>
-      </div>
+      </fieldset>
     </form>
   );
 }

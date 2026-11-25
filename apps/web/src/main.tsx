@@ -2,13 +2,19 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   RouterProvider,
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
+  isRedirect,
   lazyRouteComponent,
+  redirect,
 } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+// Import directo (no desde lib/api): así la página pública no carga la demo ni el panel.
+import { accountApi } from "./lib/api/real";
+import { ApiError, UnauthorizedError } from "./lib/api/types";
+import { isDemo, setDemo } from "./lib/mode";
 import { applyTheme } from "./lib/theme";
 import type { AgendaSearch, AgendaView } from "./routes/panel/agenda";
 import "./index.css";
@@ -20,7 +26,36 @@ applyTheme();
  * (el caso más frecuente, desde el celular del cliente) no descarga el panel.
  */
 
-const rootRoute = createRootRoute({ component: () => <Outlet /> });
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      // Los errores 4xx (sin sesión, sin permiso, no existe) no mejoran reintentando.
+      retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 1,
+    },
+  },
+});
+
+interface RouterContext {
+  queryClient: QueryClient;
+}
+
+/**
+ * Exige una cuenta con negocio. Sin sesión → /entrar (y luego vuelve aquí);
+ * con sesión pero sin negocio → /alta. En el modo demo no hay cuenta.
+ */
+async function requireBusinessAccount(queryClient: QueryClient, href: string) {
+  try {
+    const me = await queryClient.ensureQueryData({ queryKey: ["me"], queryFn: accountApi.me });
+    if (me.businesses.length === 0) throw redirect({ to: "/alta" });
+  } catch (err) {
+    if (isRedirect(err)) throw err;
+    if (err instanceof UnauthorizedError) throw redirect({ to: "/entrar", search: { redirect: href } });
+    throw err;
+  }
+}
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({ component: () => <Outlet /> });
 
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -31,7 +66,54 @@ const indexRoute = createRoute({
 const panelRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/panel",
+  beforeLoad: ({ context, location }) =>
+    isDemo() ? undefined : requireBusinessAccount(context.queryClient, location.href),
   component: lazyRouteComponent(() => import("./components/panel/shell"), "PanelLayout"),
+});
+
+// ---- Cuenta: entrar, registro, alta del negocio y demo ----
+
+const entrarRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/entrar",
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
+    redirect: typeof s.redirect === "string" ? s.redirect : undefined,
+  }),
+  component: lazyRouteComponent(() => import("./routes/auth"), "EntrarPage"),
+});
+
+const registroRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/registro",
+  component: lazyRouteComponent(() => import("./routes/auth"), "RegistroPage"),
+});
+
+const altaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/alta",
+  beforeLoad: async ({ context, location }) => {
+    setDemo(false);
+    try {
+      const me = await context.queryClient.ensureQueryData({ queryKey: ["me"], queryFn: accountApi.me });
+      if (me.businesses.length > 0) throw redirect({ to: "/panel" });
+    } catch (err) {
+      if (isRedirect(err)) throw err;
+      if (err instanceof UnauthorizedError) throw redirect({ to: "/entrar", search: { redirect: location.href } });
+      throw err;
+    }
+  },
+  component: lazyRouteComponent(() => import("./routes/auth"), "AltaPage"),
+});
+
+/** /demo activa los datos simulados y abre el panel, sin cuenta. */
+const demoRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/demo",
+  beforeLoad: ({ context }) => {
+    setDemo(true);
+    context.queryClient.clear();
+    throw redirect({ to: "/panel" });
+  },
 });
 
 const VIEWS: AgendaView[] = ["day", "week", "month", "list"];
@@ -86,7 +168,16 @@ const bookingRoute = createRoute({
 });
 
 const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, panelRoute.addChildren([...panelChildren]), bookingRoute]),
+  routeTree: rootRoute.addChildren([
+    indexRoute,
+    entrarRoute,
+    registroRoute,
+    altaRoute,
+    demoRoute,
+    panelRoute.addChildren([...panelChildren]),
+    bookingRoute,
+  ]),
+  context: { queryClient },
   defaultPreload: "intent",
 });
 
@@ -95,8 +186,6 @@ declare module "@tanstack/react-router" {
     router: typeof router;
   }
 }
-
-const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

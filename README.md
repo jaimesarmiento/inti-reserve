@@ -6,17 +6,16 @@ Reservas en línea y clientes que vuelven, para barberías y salones de belleza 
 
 ## Estado
 
-Prototipo navegable + API completa. El frontend funciona hoy con **datos simulados** (localStorage) para mostrarlo en entrevistas; la API ya tiene autenticación, rutas del panel y tests de integración contra Postgres. Falta conectar el frontend a la API.
+App funcional de punta a punta: un negocio se registra, configura servicios y horarios, comparte su enlace y recibe reservas reales (API + Postgres). También hay un **modo demo** en `/demo`, con un negocio de ejemplo y datos simulados en el navegador, para mostrarla sin crear cuenta.
 
-| Pieza                                                                               | Estado                           |
-| ----------------------------------------------------------------------------------- | -------------------------------- |
-| Página pública de reservas (`/barberia-inti`)                                       | ✅ prototipo con datos simulados |
-| Panel del negocio (`/panel`): agenda, adelantos, asistencia, "por volver", clientes | ✅ prototipo con datos simulados |
-| Lógica de disponibilidad y "volver a reservar" (`packages/shared`)                  | ✅ con tests                     |
-| Esquema Postgres multi-tenant + exclusion constraint + RLS                          | ✅ migraciones listas            |
-| API pública (negocio, disponibilidad, crear reserva)                                | ✅ con tests de integración      |
-| Autenticación (Better Auth), alta de negocio, roles y rutas del panel               | ✅ con tests de integración      |
-| Frontend conectado a la API (login, registro, panel)                                | ⏳ siguiente paso                |
+| Pieza                                                                           | Estado                        |
+| ------------------------------------------------------------------------------- | ----------------------------- |
+| Registro, inicio de sesión y alta del negocio (`/registro`, `/entrar`, `/alta`) | ✅ con e2e contra la API      |
+| Página pública de reservas (`/:slug`)                                           | ✅ API real y demo            |
+| Panel: agenda, citas, clientes, por volver, servicios, equipo, ajustes          | ✅ API real y demo, con roles |
+| Disponibilidad, zonas horarias y "volver a reservar" (`packages/shared`)        | ✅ con tests                  |
+| Postgres multi-tenant: exclusion constraint + RLS                               | ✅ con tests de integración   |
+| Invitar profesionales, recuperar contraseña, recordatorios por WhatsApp         | ⏳ pendiente                  |
 
 ## Stack
 
@@ -40,9 +39,10 @@ Requisitos: Node 22+ y pnpm (`npm i -g pnpm`).
 
 ```powershell
 pnpm install      # también instala los hooks de Git
-pnpm dev:web      # prototipo en http://localhost:5173
+pnpm dev:api      # API en http://localhost:3000 (necesita la base de datos, ver abajo)
+pnpm dev:web      # app en http://localhost:5173 (/demo funciona sin API)
 pnpm check        # formato, lint, tipos y tests
-pnpm test:e2e     # flujos completos + accesibilidad (axe) en Chromium
+pnpm test:e2e     # flujos del prototipo + accesibilidad (axe), sin API
 ```
 
 Convenciones de ramas, commits, tests y accesibilidad: ver [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -66,7 +66,17 @@ pnpm --filter @inti-reserve/api db:seed
 pnpm dev:api      # http://localhost:3000/api/health
 ```
 
-Con `DATABASE_URL` definido, `pnpm --filter @inti-reserve/api test` ejecuta los tests de integración (concurrencia, RLS, autenticación, roles y aislamiento entre negocios).
+Con `DATABASE_URL` definido, `pnpm --filter @inti-reserve/api test` ejecuta los tests de integración (concurrencia, RLS, autenticación, roles y aislamiento entre negocios). El flujo completo en el navegador contra la API real se ejecuta con:
+
+```powershell
+$env:E2E_API = "1"; pnpm test:e2e
+```
+
+Para borrar de tu base local los datos que dejan los tests: `scripts/db-limpiar-pruebas.sql`.
+
+### Frontend: API real o demo
+
+Todas las pantallas usan `api` (`apps/web/src/lib/api`), que delega en `real.ts` (la API, con sesión en cookie) o en `demo.ts` (datos simulados en `localStorage`). `/demo` activa el modo demo y muestra un aviso; «Salir del demo» o iniciar sesión lo desactivan. En desarrollo, Vite reenvía `/api` al backend, así la cookie de sesión es del mismo origen.
 
 ### API
 

@@ -79,3 +79,18 @@ describe("peruMobileSchema", () => {
     expect(peruMobileSchema.safeParse(input).success).toBe(false);
   });
 });
+
+describe("slugSchema y slugify", () => {
+  it("propone una dirección limpia a partir del nombre", async () => {
+    const { slugify } = await import("./schemas");
+    expect(slugify("Barbería El Estilo")).toBe("barberia-el-estilo");
+    expect(slugify("  Uñas & Pestañas  ")).toBe("unas-pestanas");
+  });
+
+  it("rechaza direcciones reservadas por la app", async () => {
+    const { slugSchema } = await import("./schemas");
+    expect(slugSchema.safeParse("panel").success).toBe(false);
+    expect(slugSchema.safeParse("entrar").success).toBe(false);
+    expect(slugSchema.safeParse("barberia-inti").success).toBe(true);
+  });
+});

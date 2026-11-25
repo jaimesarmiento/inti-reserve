@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { zonedToUtc, type Booking, type Customer, type Service, type StaffMember } from "@inti-reserve/shared";
+import { zonedToUtc, type Booking, type Service, type StaffMember } from "@inti-reserve/shared";
+import type { CustomerSummary } from "@/lib/api";
 import { describe, expect, it, vi } from "vitest";
 import { TimeGrid, visibleHours, type GridColumn } from "./time-grid";
 
@@ -35,7 +36,16 @@ const service: Service = {
   depositCents: 0,
   active: true,
 };
-const customer: Customer = { id: "cus-1", name: "Luis Quispe", phone: "+51987654300", marketingConsent: true };
+const customer: CustomerSummary = {
+  id: "cus-1",
+  name: "Luis Quispe",
+  phone: "+51987654300",
+  marketingConsent: true,
+  visits: 3,
+  noShows: 0,
+  cancellations: 0,
+  spentCents: 9000,
+};
 const booking: Booking = {
   id: "bkg-1",
   businessId: "b",

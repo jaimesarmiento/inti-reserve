@@ -3,7 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db/client";
 import * as schema from "./db/schema";
 
-const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:5173";
+import { webOrigins } from "./lib/origins";
 
 /**
  * Autenticación del panel con Better Auth: cuentas con correo y contraseña,
@@ -19,7 +19,7 @@ export const auth = betterAuth({
   basePath: "/api/auth",
   // En desarrollo y tests se usa un secreto fijo; en producción es obligatorio definirlo.
   secret: process.env.BETTER_AUTH_SECRET ?? "dev-secret-solo-para-desarrollo-local-0000",
-  trustedOrigins: [webOrigin],
+  trustedOrigins: webOrigins,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },

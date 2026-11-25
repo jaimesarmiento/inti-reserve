@@ -1,10 +1,27 @@
 import { ChevronDown } from "lucide-react";
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from "react";
 import { cn } from "@/lib/utils";
 
 const control =
   "h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-fg outline-none transition placeholder:text-subtle focus:border-primary focus:ring-3 focus:ring-ring/25 disabled:bg-soft disabled:text-muted aria-invalid:border-red-500";
 
+export interface FieldAria {
+  "aria-describedby"?: string;
+  "aria-required"?: boolean;
+}
+
+/**
+ * Etiqueta + control + ayuda/error. El nombre accesible del control es solo la
+ * etiqueta; la ayuda y el error se enlazan con aria-describedby (así un lector
+ * de pantalla dice «Contraseña, campo obligatorio… Mínimo 8 caracteres»).
+ */
 export function Field({
   label,
   required,
@@ -17,22 +34,46 @@ export function Field({
   required?: boolean;
   hint?: ReactNode;
   error?: ReactNode;
-  children: ReactNode;
+  /** Un control, o una función que recibe los atributos ARIA para controles compuestos (p. ej. prefijo + input). */
+  children: ReactNode | ((aria: FieldAria) => ReactNode);
   className?: string;
 }) {
+  const descriptionId = useId();
+  const description = error ?? hint;
+  const aria: FieldAria = {
+    "aria-describedby": description ? descriptionId : undefined,
+    "aria-required": required || undefined,
+  };
+  const control =
+    typeof children === "function"
+      ? children(aria)
+      : isValidElement<Record<string, unknown>>(children)
+        ? cloneElement(children, aria as Record<string, unknown>)
+        : children;
   return (
-    <label className={cn("block", className)}>
-      <span className="mb-1.5 block text-sm font-medium">
-        {label}
-        {required && <span className="text-red-500"> *</span>}
-      </span>
-      {children}
-      {error ? (
-        <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{error}</span>
-      ) : (
-        hint && <span className="mt-1 block text-xs text-muted">{hint}</span>
+    <div className={cn("block", className)}>
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-medium">
+          {label}
+          {/* El asterisco es visual; la obligatoriedad se anuncia con aria-required. */}
+          {required && (
+            <span className="text-red-500" aria-hidden>
+              {" "}
+              *
+            </span>
+          )}
+        </span>
+        {control}
+      </label>
+      {description && (
+        <span
+          id={descriptionId}
+          className={cn("mt-1 block text-xs", error ? "text-red-600 dark:text-red-400" : "text-muted")}
+        >
+          {description}
+        </span>
       )}
-    </label>
+    </div>
   );
 }
 

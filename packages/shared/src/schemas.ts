@@ -9,11 +9,43 @@ export const peruMobileSchema = z
   .refine((v) => /^(\+?51)?9\d{8}$/.test(v), "Ingresa un celular válido (9 dígitos, empieza con 9)")
   .transform((v) => `+51${v.slice(-9)}`);
 
+/**
+ * Direcciones que usa la propia app (`/panel`, `/entrar`…). La página pública
+ * de un negocio vive en `/:slug`, así que un negocio no puede tomarlas.
+ */
+export const RESERVED_SLUGS = [
+  "alta",
+  "api",
+  "app",
+  "admin",
+  "assets",
+  "ayuda",
+  "demo",
+  "entrar",
+  "inti",
+  "panel",
+  "registro",
+  "salir",
+] as const;
+
 export const slugSchema = z
   .string()
-  .min(3)
-  .max(60)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Solo minúsculas, números y guiones");
+  .min(3, "Mínimo 3 caracteres")
+  .max(60, "Máximo 60 caracteres")
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Solo minúsculas, números y guiones")
+  .refine((s) => !(RESERVED_SLUGS as readonly string[]).includes(s), "Esa dirección está reservada");
+
+/** "Barbería El Estilo" → "barberia-el-estilo" (para proponer la dirección del enlace). */
+export function slugify(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/g, "");
+}
 
 export const localDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato YYYY-MM-DD");
 

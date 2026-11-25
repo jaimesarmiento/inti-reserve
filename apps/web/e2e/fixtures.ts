@@ -10,12 +10,21 @@ import { test as base, expect, type Page } from "@playwright/test";
 export const NOW = new Date("2026-11-24T14:00:00.000Z");
 export const TODAY = "2026-11-24";
 
+/** Tests del prototipo: modo demo (datos simulados) y reloj fijo. No necesitan API. */
 export const test = base.extend({
   page: async ({ page }, use) => {
     await page.clock.setFixedTime(NOW);
+    // Antes de que cargue la app, igual que si el usuario hubiera entrado por /demo.
+    await page.addInitScript(() => localStorage.setItem("inti-reserve:mode", "demo"));
     await use(page);
   },
 });
+
+/**
+ * Tests contra la API real (Hono + Postgres). Sin reloj fijo: la API calcula
+ * la disponibilidad con la hora real del servidor. Solo corren con E2E_API=1.
+ */
+export const apiTest = base;
 
 export { expect };
 

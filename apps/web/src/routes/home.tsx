@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarCheck, LayoutDashboard, Repeat, ShieldCheck } from "lucide-react";
+import { CalendarCheck, LogIn, Play, Repeat, ShieldCheck, Store } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,13 +25,16 @@ const features = [
 export function HomePage() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-5 py-8">
-      <header>
+      <header className="flex items-center justify-between gap-3">
         <Logo />
+        <Link to="/entrar" search={{}} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <LogIn /> Entrar
+        </Link>
       </header>
 
       <main className="flex flex-1 flex-col justify-center gap-10 py-12">
         <div className="space-y-4">
-          <p className="text-sm font-medium text-brand-strong">Prototipo · Noviembre 2026</p>
+          <p className="text-sm font-medium text-brand-strong">Para barberías y salones de belleza en Perú</p>
           <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
             Tu agenda llena y tus clientes de vuelta.
           </h1>
@@ -42,15 +45,11 @@ export function HomePage() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Link
-            to="/$slug"
-            params={{ slug: "barberia-inti" }}
-            className={buttonVariants({ variant: "brand", size: "lg" })}
-          >
-            <CalendarCheck /> Ver página de reservas
+          <Link to="/registro" className={buttonVariants({ variant: "brand", size: "lg" })}>
+            <Store /> Crear mi negocio
           </Link>
-          <Link to="/panel" className={buttonVariants({ variant: "outline", size: "lg" })}>
-            <LayoutDashboard /> Ver panel del negocio
+          <Link to="/demo" className={buttonVariants({ variant: "outline", size: "lg" })}>
+            <Play /> Probar la demo
           </Link>
         </div>
 
@@ -65,7 +64,9 @@ export function HomePage() {
         </div>
       </main>
 
-      <footer className="text-xs text-muted">Datos de demostración guardados solo en este navegador.</footer>
+      <footer className="text-xs text-muted">
+        La demo usa un negocio de ejemplo y guarda los cambios solo en tu navegador.
+      </footer>
     </div>
   );
 }

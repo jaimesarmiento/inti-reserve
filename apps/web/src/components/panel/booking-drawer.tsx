@@ -1,5 +1,5 @@
 import { useNow } from "@/lib/use-now";
-import { formatPEN, localDateOf } from "@inti-reserve/shared";
+import { formatPEN, localDateOf, type Booking } from "@inti-reserve/shared";
 import { CalendarClock, Check, MessageCircle, UserX, Wallet, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
@@ -10,43 +10,63 @@ import { formatDateLong, formatTime, whatsappLink } from "@/lib/utils";
 import { useLookups, usePanelActions, usePanelData, useUpdateBooking } from "./panel-context";
 
 /** Panel lateral con el detalle de una cita y sus acciones. */
-export function BookingDrawer({ bookingId, onClose }: { bookingId: string | null; onClose: () => void }) {
+export function BookingDrawer({
+  booking,
+  onChange,
+  onClose,
+}: {
+  booking: Booking | null;
+  /** Recibe la cita actualizada tras cada acción, para no mostrar un estado viejo. */
+  onChange: (b: Booking) => void;
+  onClose: () => void;
+}) {
   const { data: state } = usePanelData();
   const lookups = useLookups(state);
-  const booking = state?.bookings.find((b) => b.id === bookingId);
   return (
-    <Dialog open={!!bookingId} onClose={onClose} side="right" title="Detalle de la cita">
-      {booking && state && <DrawerBody bookingId={booking.id} onClose={onClose} lookups={lookups} />}
+    <Dialog open={!!booking} onClose={onClose} side="right" title="Detalle de la cita">
+      {booking && state && (
+        <DrawerBody
+          booking={booking}
+          tz={state.business.timeZone}
+          businessName={state.business.name}
+          onChange={onChange}
+          onClose={onClose}
+          lookups={lookups}
+        />
+      )}
     </Dialog>
   );
 }
 
 function DrawerBody({
-  bookingId,
+  booking,
+  tz,
+  businessName,
+  onChange,
   onClose,
   lookups,
 }: {
-  bookingId: string;
+  booking: Booking;
+  tz: string;
+  businessName: string;
+  onChange: (b: Booking) => void;
   onClose: () => void;
   lookups: ReturnType<typeof useLookups>;
 }) {
-  const { data: state } = usePanelData();
   const update = useUpdateBooking();
   const now = useNow();
   const { openReschedule } = usePanelActions();
-  const booking = state!.bookings.find((b) => b.id === bookingId)!;
-  const tz = state!.business.timeZone;
   const customer = lookups.customers.get(booking.customerId);
   const service = lookups.services.get(booking.serviceId);
   const staff = lookups.staff.get(booking.staffId);
 
-  const history = state!.bookings.filter((b) => b.customerId === booking.customerId);
-  const visits = history.filter((b) => b.status === "completed").length;
-  const noShows = history.filter((b) => b.status === "no_show").length;
+  // Historial del resumen de clientes (calculado por la API sobre todas sus citas).
+  const visits = customer?.visits ?? 0;
+  const noShows = customer?.noShows ?? 0;
   const open = booking.status === "confirmed" || booking.status === "pending_deposit";
   const started = Date.parse(booking.startsAt) <= now;
   const busy = update.isPending;
-  const act = (patch: Parameters<typeof update.mutate>[0]) => update.mutate(patch);
+  const act = (patch: Parameters<typeof update.mutate>[0]) => update.mutate(patch, { onSuccess: onChange });
 
   return (
     <div className="space-y-6">
@@ -138,7 +158,7 @@ function DrawerBody({
         <a
           href={whatsappLink(
             customer.phone,
-            `Hola ${customer.name.split(" ")[0]}, te escribimos de ${state!.business.name} por tu cita del ${formatDateLong(localDateOf(Date.parse(booking.startsAt), tz), tz).toLowerCase()} a las ${formatTime(booking.startsAt, tz)}.`,
+            `Hola ${customer.name.split(" ")[0]}, te escribimos de ${businessName} por tu cita del ${formatDateLong(localDateOf(Date.parse(booking.startsAt), tz), tz).toLowerCase()} a las ${formatTime(booking.startsAt, tz)}.`,
           )}
           target="_blank"
           rel="noreferrer"

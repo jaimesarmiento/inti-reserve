@@ -24,11 +24,26 @@ export default defineConfig({
     { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "celular", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
-    // Puerto propio para no chocar con `pnpm dev` (5173).
-    command: `pnpm exec vite --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      // Puerto propio para no chocar con `pnpm dev` (5173). Vite reenvía /api a :3000.
+      command: `pnpm exec vite --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !CI,
+      timeout: 60_000,
+    },
+    // Con E2E_API=1 también se levanta la API real (necesita Postgres migrado y DATABASE_URL).
+    ...(process.env.E2E_API
+      ? [
+          {
+            command: "pnpm --filter @inti-reserve/api start",
+            url: "http://localhost:3000/api/health",
+            reuseExistingServer: !CI,
+            timeout: 60_000,
+            // La API debe confiar en el origen de los tests (además del de desarrollo).
+            env: { PORT: "3000", WEB_ORIGIN: `http://localhost:${PORT},http://localhost:5173` },
+          },
+        ]
+      : []),
+  ],
 });
