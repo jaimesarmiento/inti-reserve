@@ -102,3 +102,60 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+
+  e2e-api:
+    name: E2E contra la API real (registro → reserva)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://inti:inti@localhost:5432/inti_reserve
+      BETTER_AUTH_SECRET: ci-secret-no-usar-en-produccion-000000000000
+      E2E_API: "1"
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Base de datos
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f scripts/db-setup.sql
+          pnpm db:migrate
+
+      - name: Navegador (Chromium)
+        run: pnpm --filter @inti-reserve/web exec playwright install --with-deps chromium
+
+      # Playwright levanta el frontend y la API (ver webServer en playwright.config.ts).
+      - name: Flujo completo contra la API
+        run: pnpm --filter @inti-reserve/web exec playwright test e2e/api.spec.ts --project=escritorio
+
+      - name: Reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-api
+          path: apps/web/playwright-report
+          retention-days: 7
