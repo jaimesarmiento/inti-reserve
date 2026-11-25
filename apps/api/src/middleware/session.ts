@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
 import type { StaffRole } from "@inti-reserve/shared";
 import { auth } from "../auth";
@@ -42,7 +42,9 @@ export function membershipsOf(userId: string) {
     tx
       .select({ businessId: staff.businessId, staffId: staff.id, role: staff.role })
       .from(staff)
-      .where(and(eq(staff.userId, userId), eq(staff.active, true))),
+      .where(and(eq(staff.userId, userId), eq(staff.active, true)))
+      // Oldest membership first: a stable default when the client sends no X-Business-Id.
+      .orderBy(asc(staff.createdAt)),
   );
 }
 

@@ -5,6 +5,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { auth } from "./auth";
 import { pgErrorCode } from "./db/client";
 import { accountRoutes } from "./routes/account";
+import { invitationRoutes } from "./routes/invitations";
 import { panelRoutes } from "./routes/panel";
 import { publicRoutes } from "./routes/public";
 
@@ -22,6 +23,7 @@ app
   .on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
   .route("/api/public", publicRoutes)
   .route("/api/account", accountRoutes)
+  .route("/api/invitations", invitationRoutes)
   .route("/api/panel", panelRoutes);
 
 app.notFound((c) => c.json({ error: "Ruta no encontrada" }, 404));

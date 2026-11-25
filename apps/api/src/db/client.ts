@@ -34,6 +34,23 @@ export function withUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise
   });
 }
 
+/**
+ * Transaction that can read exactly one invitation: the one whose token hash
+ * is set for RLS (policy `invitation_by_token`, migration 0005). To write, the
+ * callback switches to the invitation's business with `setTenant`.
+ */
+export function withInvitationToken<T>(tokenHash: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.invite_token_hash', ${tokenHash}, true)`);
+    return fn(tx);
+  });
+}
+
+/** Sets the active business for RLS for the rest of the current transaction. */
+export async function setTenant(tx: Tx, businessId: string) {
+  await tx.execute(sql`select set_config('app.business_id', ${businessId}, true)`);
+}
+
 /** Postgres SQLSTATE for an exclusion constraint violation. */
 export const EXCLUSION_VIOLATION = "23P01";
 /** Postgres SQLSTATE for a unique violation. */
