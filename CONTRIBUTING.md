@@ -49,7 +49,7 @@ Los hooks se instalan solos con `pnpm install` (script `prepare`).
 - **Lógica pura** (`packages/shared`): Vitest. Toda regla de negocio nueva (disponibilidad, horarios, validaciones) lleva tests.
 - **API** (`apps/api`): tests de integración contra un Postgres real, sobre todo para lo que garantiza la base de datos (exclusion constraint, RLS). Con `DATABASE_URL` definida se ejecutan; sin ella se omiten.
 - **Frontend** (`apps/web`): tests de componentes con Testing Library (`src/**/*.test.tsx`), buscando elementos por rol y nombre accesible; nada de selectores por clase CSS.
-- **E2E** (`apps/web/e2e`): Playwright en escritorio y celular, con el reloj fijado para que los datos demo sean deterministas. Cada pantalla nueva se agrega a la revisión de axe (`expectAccessible`) en modo claro y oscuro.
+- **E2E** (`apps/web/e2e`): Playwright en escritorio y celular. Los del prototipo usan el modo demo con el reloj fijado (datos deterministas, sin API); api.spec.ts recorre el flujo de un negocio nuevo contra la API y Postgres reales (E2E_API=1, job propio en la CI). Cada pantalla nueva se agrega a la revisión de axe (`expectAccessible`) en modo claro y oscuro.
 - Un bug corregido viene acompañado de un test que lo habría detectado.
 
 ## Accesibilidad (objetivo: WCAG 2.2 AA)
