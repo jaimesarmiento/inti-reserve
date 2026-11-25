@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { formatPEN, serviceInputSchema, type Service } from "@inti-reserve/shared";
-import { Clock, Pencil, Plus, Repeat, Wallet } from "lucide-react";
+import { Clock, Pencil, Plus, Repeat, Scissors, Wallet } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { usePanelData } from "@/components/panel/panel-context";
-import { PageHeader } from "@/components/panel/shell";
+import { useCanManage, usePanelData } from "@/components/panel/panel-context";
+import { PageHeader, ReadOnlyNote } from "@/components/panel/shell";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ export function ServiciosPage() {
   const { data: state } = usePanelData();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Editing>(null);
+  const canManage = useCanManage();
 
   const toggle = useMutation({
     mutationFn: (s: Service) => api.saveService(s.id, { ...s, active: !s.active }),
@@ -36,11 +37,31 @@ export function ServiciosPage() {
         title="Servicios"
         subtitle="Lo que tus clientes pueden reservar: duración, precio, adelanto y cada cuánto les toca volver."
         actions={
-          <Button onClick={() => setEditing({})}>
-            <Plus /> Nuevo servicio
-          </Button>
+          canManage && (
+            <Button onClick={() => setEditing({})}>
+              <Plus /> Nuevo servicio
+            </Button>
+          )
         }
       />
+
+      {!canManage && <ReadOnlyNote />}
+
+      {services.length === 0 && (
+        <Card className="flex flex-col items-center gap-3 p-10 text-center">
+          <Scissors className="size-8 text-muted" aria-hidden />
+          <h2 className="text-lg font-semibold">Aún no tienes servicios</h2>
+          <p className="max-w-md text-sm text-muted">
+            Crea tu primer servicio (por ejemplo, «Corte clásico, 45 min, S/ 30»). Luego, en Equipo y horarios, indica
+            quién lo realiza para que aparezca en tu página de reservas.
+          </p>
+          {canManage && (
+            <Button onClick={() => setEditing({})}>
+              <Plus /> Crear mi primer servicio
+            </Button>
+          )}
+        </Card>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {services.map((s) => {
@@ -90,17 +111,19 @@ export function ServiciosPage() {
                         ? `Ocultar ${s.name} de la página de reservas`
                         : `Mostrar ${s.name} en la página de reservas`
                     }
-                    disabled={toggle.isPending}
+                    disabled={toggle.isPending || !canManage}
                     onChange={() => toggle.mutate(s)}
                   />
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label={`Editar ${s.name}`}
-                    onClick={() => setEditing({ service: s })}
-                  >
-                    <Pencil />
-                  </Button>
+                  {canManage && (
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={`Editar ${s.name}`}
+                      onClick={() => setEditing({ service: s })}
+                    >
+                      <Pencil />
+                    </Button>
+                  )}
                 </div>
               </div>
             </Card>

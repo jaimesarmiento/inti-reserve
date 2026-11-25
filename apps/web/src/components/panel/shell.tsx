@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import type { StaffRole } from "@inti-reserve/shared";
 import { useState } from "react";
 import {
   CalendarDays,
@@ -7,6 +8,7 @@ import {
   Menu,
   ExternalLink,
   LayoutGrid,
+  LogOut,
   Moon,
   Palette,
   Repeat,
@@ -22,10 +24,12 @@ import { Logo } from "@/components/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { api } from "@/lib/api";
+import { api, resetDemoData } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import { isDemo, setDemo } from "@/lib/mode";
 import { setPalette, setThemeMode, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { PanelProvider, usePanelData } from "./panel-context";
+import { PanelProvider, useAccount, usePanelData, useRole } from "./panel-context";
 
 type NavTo =
   | "/panel"
@@ -66,6 +70,7 @@ export function PanelLayout() {
       <div className="page-glow min-h-dvh lg:flex">
         <Sidebar />
         <div className="min-w-0 flex-1">
+          {isDemo() && <DemoBanner />}
           <TopBar />
           <main className="mx-auto w-full max-w-[90rem] px-4 pt-2 pb-28 sm:px-6 lg:px-10 lg:pb-12">
             <Outlet />
@@ -83,7 +88,8 @@ function useRebookCount() {
 
 function Sidebar() {
   const { data } = usePanelData();
-  const qc = useQueryClient();
+  const { data: account } = useAccount();
+  const role = useRole();
   const rebook = useRebookCount();
 
   return (
@@ -95,6 +101,11 @@ function Sidebar() {
       <div className="rounded-2xl bg-soft px-4 py-3">
         <p className="text-xs text-muted">Negocio</p>
         <p className="truncate font-semibold">{data?.business.name ?? "…"}</p>
+        {account && (
+          <p className="mt-1 truncate text-xs text-muted" title={account.user.email}>
+            {account.user.name} · {ROLE_LABEL[role]}
+          </p>
+        )}
       </div>
 
       <nav className="space-y-1">
@@ -133,15 +144,7 @@ function Sidebar() {
             <ExternalLink className="size-4" /> Página de reservas
           </Link>
         )}
-        <button
-          onClick={() => {
-            api.resetDemo();
-            void qc.invalidateQueries();
-          }}
-          className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-muted hover:bg-hover hover:text-fg"
-        >
-          <RotateCcw className="size-4" /> Reiniciar datos demo
-        </button>
+        <SessionActions itemClass="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-muted hover:bg-hover hover:text-fg [&_svg]:size-4" />
       </div>
     </aside>
   );
@@ -150,7 +153,8 @@ function Sidebar() {
 function TopBar() {
   const { data } = usePanelData();
   const { mode, palette } = useTheme();
-  const owner = data?.staff.find((s) => s.role === "owner");
+  const { data: account } = useAccount();
+  const who = account?.user.name ?? data?.staff.find((s) => s.role === "owner")?.name;
 
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-bg/80 px-4 py-3 backdrop-blur sm:px-6 lg:static lg:bg-transparent lg:px-10 lg:py-5 lg:backdrop-blur-none">
@@ -177,7 +181,7 @@ function TopBar() {
         >
           {mode === "dark" ? <Sun /> : <Moon />}
         </Button>
-        {owner && <Avatar name={owner.name} className="ml-1 bg-inverse text-inverse-fg" />}
+        {who && <Avatar name={who} className="ml-1 bg-inverse text-inverse-fg" />}
       </div>
     </header>
   );
@@ -186,7 +190,6 @@ function TopBar() {
 function BottomNav() {
   const rebook = useRebookCount();
   const { data } = usePanelData();
-  const qc = useQueryClient();
   const [moreOpen, setMoreOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const inConfig = CONFIG.some((c) => pathname.startsWith(c.to));
@@ -242,19 +245,84 @@ function BottomNav() {
               <ExternalLink className="size-5" /> <span className="flex-1">Página de reservas</span>
             </Link>
           )}
-          <button
-            className={cn(navLinkClass, "w-full")}
-            onClick={() => {
-              api.resetDemo();
-              void qc.invalidateQueries();
-              setMoreOpen(false);
-            }}
-          >
-            <RotateCcw className="size-5" /> <span className="flex-1 text-left">Reiniciar datos demo</span>
-          </button>
+          <SessionActions itemClass={cn(navLinkClass, "w-full [&_svg]:size-5")} onDone={() => setMoreOpen(false)} />
         </nav>
       </Dialog>
     </nav>
+  );
+}
+
+const ROLE_LABEL: Record<StaffRole, string> = { owner: "Dueño", admin: "Administrador", staff: "Profesional" };
+
+/** Cerrar sesión (cuenta real) o reiniciar / salir del demo. */
+function SessionActions({ itemClass, onDone }: { itemClass: string; onDone?: () => void }) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+
+  if (isDemo()) {
+    return (
+      <>
+        <button
+          className={itemClass}
+          onClick={() => {
+            resetDemoData();
+            void qc.invalidateQueries();
+            onDone?.();
+          }}
+        >
+          <RotateCcw /> <span className="flex-1 text-left">Reiniciar datos demo</span>
+        </button>
+        <button
+          className={itemClass}
+          onClick={() => {
+            setDemo(false);
+            qc.clear();
+            onDone?.();
+            void navigate({ to: "/" });
+          }}
+        >
+          <LogOut /> <span className="flex-1 text-left">Salir del demo</span>
+        </button>
+      </>
+    );
+  }
+
+  return (
+    <button
+      className={itemClass}
+      onClick={async () => {
+        await authClient.signOut();
+        qc.clear();
+        onDone?.();
+        await navigate({ to: "/entrar", search: {} });
+      }}
+    >
+      <LogOut /> <span className="flex-1 text-left">Cerrar sesión</span>
+    </button>
+  );
+}
+
+/** Aviso fijo del modo demo, para que nadie confunda los datos de ejemplo con los suyos. */
+function DemoBanner() {
+  return (
+    <div
+      role="note"
+      className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-inverse px-4 py-2 text-center text-sm text-inverse-fg"
+    >
+      <span>Estás viendo un negocio de ejemplo. Los cambios se guardan solo en este navegador.</span>
+      <Link to="/registro" className="font-semibold text-brand underline underline-offset-2 dark:text-inverse-fg">
+        Crear mi negocio
+      </Link>
+    </div>
+  );
+}
+
+/** Aviso para quien puede ver la configuración pero no cambiarla (rol profesional). */
+export function ReadOnlyNote() {
+  return (
+    <p role="note" className="rounded-2xl border border-line bg-soft px-4 py-3 text-sm text-muted">
+      Solo el dueño o un administrador puede hacer cambios aquí. Tú puedes consultar la información.
+    </p>
   );
 }
 

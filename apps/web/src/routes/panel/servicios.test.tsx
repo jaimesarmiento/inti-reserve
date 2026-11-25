@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/test/render";
 import { ServiciosPage } from "./servicios";
 
@@ -32,5 +32,19 @@ describe("ServiciosPage", () => {
     expect(
       await screen.findByRole("switch", { name: "Mostrar Corte clásico en la página de reservas" }),
     ).toHaveAttribute("aria-checked", "false");
+  });
+});
+
+describe("ServiciosPage con rol profesional", () => {
+  it("muestra los servicios en solo lectura", async () => {
+    const ctx = await import("@/components/panel/panel-context");
+    vi.spyOn(ctx, "useCanManage").mockReturnValue(false);
+    renderWithQuery(<ServiciosPage />);
+    await screen.findByRole("heading", { name: "Corte clásico" });
+
+    expect(screen.getByText(/Solo el dueño o un administrador/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Nuevo servicio" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar Corte clásico" })).not.toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /Corte clásico/ })).toBeDisabled();
   });
 });
