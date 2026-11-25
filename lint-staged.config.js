@@ -1,7 +1,6 @@
 /**
- * Antes de cada commit, solo sobre los archivos preparados (staged):
- * formato con Prettier y ESLint con corrección automática.
- * El chequeo de tipos y los tests completos corren en la CI de cada PR.
+ * Before each commit, on staged files only: Prettier formatting and ESLint
+ * with auto-fix. Type checking and the full test suites run in CI on every PR.
  *
  * @type {import("lint-staged").Configuration}
  */
