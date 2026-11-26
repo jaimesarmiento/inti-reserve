@@ -14,7 +14,7 @@ import { Repeat, UserPlus, Users, UserX } from "lucide-react";
 
 type Filter = "all" | "regular" | "no_show" | "no_consent";
 
-const prettyPhone = (p: string) => p.replace(/^\+51(\d{3})(\d{3})(\d{3})$/, "+51 $1 $2 $3");
+const prettyPhone = (p?: string) => (p ? p.replace(/^\+51(\d{3})(\d{3})(\d{3})$/, "+51 $1 $2 $3") : "Sin celular");
 
 export function CustomersPage() {
   const { data: state } = usePanelData();
@@ -27,7 +27,7 @@ export function CustomersPage() {
     const needle = q.trim().toLowerCase();
     const digits = needle.replace(/\D/g, "");
     return data.filter((c) => {
-      if (needle && !c.name.toLowerCase().includes(needle) && !(digits && c.phone.includes(digits))) return false;
+      if (needle && !c.name.toLowerCase().includes(needle) && !(digits && c.phone?.includes(digits))) return false;
       if (filter === "regular") return c.visits >= 2;
       if (filter === "no_show") return c.noShows > 0;
       if (filter === "no_consent") return !c.marketingConsent;
@@ -174,6 +174,7 @@ function CustomerBadges({ c }: { c: CustomerSummary }) {
 }
 
 function WhatsAppButton({ c, business }: { c: CustomerSummary; business: string }) {
+  if (!c.phone) return null;
   return (
     <a
       href={whatsappLink(c.phone, `Hola ${c.name.split(" ")[0]}, te escribimos de ${business}.`)}

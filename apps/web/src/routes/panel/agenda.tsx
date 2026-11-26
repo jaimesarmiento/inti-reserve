@@ -2,7 +2,7 @@ import { useNow } from "@/lib/use-now";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { addDays, localDateOf, localTimeOf, parseLocalDate, weekdayOf, type Booking } from "@inti-reserve/shared";
-import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, Columns3, List, Plus } from "lucide-react";
+import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, Columns3, List, Plus, Zap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EVENT_STYLE, TimeGrid, visibleHours, type GridColumn } from "@/components/agenda/time-grid";
 import { useLookups, usePanelActions, usePanelData } from "@/components/panel/panel-context";
@@ -57,7 +57,7 @@ export function AgendaPage() {
   const navigate = useNavigate({ from: "/panel/agenda" });
   const { data: state } = usePanelData();
   const lookups = useLookups(state);
-  const { openNewBooking, openDetails } = usePanelActions();
+  const { openNewBooking, openDetails, openWalkIn } = usePanelActions();
   const mobile = useIsMobile();
   const [showCancelled, setShowCancelled] = useState(false);
 
@@ -176,11 +176,16 @@ export function AgendaPage() {
         title="Agenda"
         subtitle="Citas, descansos y horarios libres de tu equipo."
         actions={
-          <Button
-            onClick={() => openNewBooking({ date, staffId: view === "week" || mobile ? selectedStaff : undefined })}
-          >
-            <Plus /> Nueva cita
-          </Button>
+          <>
+            <Button variant="outline" onClick={openWalkIn}>
+              <Zap /> Atender ahora
+            </Button>
+            <Button
+              onClick={() => openNewBooking({ date, staffId: view === "week" || mobile ? selectedStaff : undefined })}
+            >
+              <Plus /> Nueva cita
+            </Button>
+          </>
         }
       />
 

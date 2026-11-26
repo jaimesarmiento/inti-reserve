@@ -14,6 +14,7 @@ import type {
   TimeOff,
   TimeOffInput,
   UpdateBookingInput,
+  WalkInInput,
 } from "@inti-reserve/shared";
 
 /**
@@ -82,6 +83,8 @@ export interface DataApi {
     excludeBookingId?: string;
   }): Promise<StaffSlots[]>;
   createPanelBooking(input: CreateBookingInput): Promise<Booking>;
+  /** "Atender ahora": a customer without a booking, served right away. */
+  createWalkIn(input: WalkInInput): Promise<Booking>;
   rescheduleBooking(id: string, to: { staffId: string; startsAt: string }): Promise<Booking>;
   updateBooking(id: string, patch: UpdateBookingInput): Promise<Booking>;
   getRebookSuggestions(windowDays?: number): Promise<RebookSuggestion[]>;

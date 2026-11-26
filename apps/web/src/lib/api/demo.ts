@@ -11,6 +11,7 @@ import {
   type TimeOffInput,
   addDays,
   computeSlots,
+  ANONYMOUS_CUSTOMER_NAME,
   createBookingSchema,
   depositDueAt,
   requiredDepositCents,
@@ -27,6 +28,8 @@ import {
   type PendingInvitation,
   INVITATION_TTL_DAYS,
   type UpdateBookingInput,
+  type WalkInInput,
+  walkInSchema,
 } from "@inti-reserve/shared";
 import { createDemoState, type DemoState } from "../mock-data";
 import {
@@ -294,6 +297,65 @@ export const demoApi: DataApi = {
   async createPanelBooking(input: CreateBookingInput): Promise<Booking> {
     await latency();
     return insertBooking(load(), input, { ignoreNotice: true }, true);
+  },
+
+  async createWalkIn(input: WalkInInput): Promise<Booking> {
+    await latency();
+    const data = walkInSchema.parse(input);
+    const state = load();
+    const service = state.services.find((s) => s.id === data.serviceId);
+    const staff = state.staff.find((s) => s.id === data.staffId && s.active !== false);
+    if (!service || !staff?.serviceIds.includes(service.id)) throw new NotFoundError("Servicio no encontrado");
+
+    const start = Math.floor(Date.now() / 60_000) * 60_000;
+    const end = start + service.durationMin * 60_000;
+    const busy = state.bookings.some(
+      (b) =>
+        b.staffId === staff.id &&
+        BLOCKING_STATUSES.includes(b.status) &&
+        Date.parse(b.startsAt) < end &&
+        Date.parse(b.endsAt) > start,
+    );
+    if (busy) throw new ConflictError("Ese profesional tiene otra cita en ese horario.");
+
+    let customer = data.phone
+      ? state.customers.find((c) => c.phone === data.phone)
+      : state.customers.find((c) => !c.phone);
+    if (customer && data.phone) {
+      // Same as the API: keep the known name unless a new one was typed, never revoke consent.
+      customer.name = data.name || customer.name;
+      customer.marketingConsent = customer.marketingConsent || data.marketingConsent;
+    } else if (!customer) {
+      customer = data.phone
+        ? {
+            id: `cus-${crypto.randomUUID()}`,
+            name: data.name || "Cliente",
+            phone: data.phone,
+            marketingConsent: data.marketingConsent,
+          }
+        : { id: `cus-${crypto.randomUUID()}`, name: ANONYMOUS_CUSTOMER_NAME, marketingConsent: false };
+      state.customers.push(customer);
+    }
+
+    const booking: Booking = {
+      id: `bkg-${crypto.randomUUID()}`,
+      businessId: state.business.id,
+      staffId: staff.id,
+      serviceId: service.id,
+      customerId: customer.id,
+      startsAt: new Date(start).toISOString(),
+      endsAt: new Date(end).toISOString(),
+      status: "completed",
+      priceCents: service.priceCents,
+      depositCents: 0,
+      depositPaid: false,
+      createdAt: new Date().toISOString(),
+      notes: data.phone ? undefined : data.name || undefined,
+      walkIn: true,
+    };
+    state.bookings.push(booking);
+    save(state);
+    return booking;
   },
 
   async rescheduleBooking(id: string, to: { staffId: string; startsAt: string }): Promise<Booking> {

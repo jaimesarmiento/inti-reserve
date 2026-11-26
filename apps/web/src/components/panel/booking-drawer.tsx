@@ -3,7 +3,7 @@ import { formatPEN, localDateOf, type Booking } from "@inti-reserve/shared";
 import { CalendarClock, Check, MessageCircle, UserX, Wallet, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
-import { StatusBadge } from "@/components/ui/badge";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { formatDateLong, formatTime, whatsappLink } from "@/lib/utils";
@@ -74,8 +74,13 @@ function DrawerBody({
         <Avatar name={customer?.name ?? "?"} size="lg" />
         <div className="min-w-0">
           <p className="truncate text-lg font-semibold">{customer?.name}</p>
-          <p className="text-sm text-muted">{customer?.phone.replace(/^\+51(\d{3})(\d{3})(\d{3})$/, "+51 $1 $2 $3")}</p>
-          <StatusBadge status={booking.status} className="mt-1.5" />
+          <p className="text-sm text-muted">
+            {customer?.phone?.replace(/^\+51(\d{3})(\d{3})(\d{3})$/, "+51 $1 $2 $3") ?? "Sin celular"}
+          </p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <StatusBadge status={booking.status} />
+            {booking.walkIn && <Badge className="border border-line text-muted">Llegó sin cita</Badge>}
+          </div>
         </div>
       </div>
 
@@ -157,7 +162,7 @@ function DrawerBody({
         </div>
       )}
 
-      {customer && (
+      {customer?.phone && (
         <a
           href={whatsappLink(
             customer.phone,

@@ -48,6 +48,8 @@ export const realApi: DataApi = {
 
   createPanelBooking: async (input) => (await http<{ booking: Booking }>("POST", "/panel/bookings", input)).booking,
 
+  createWalkIn: async (input) => (await http<{ booking: Booking }>("POST", "/panel/walk-ins", input)).booking,
+
   rescheduleBooking: async (id, to) =>
     (await http<{ booking: Booking }>("POST", `/panel/bookings/${id}/reschedule`, to)).booking,
 
