@@ -121,7 +121,7 @@ function BookingFlow({ slug, data }: { slug: string; data: PublicBusiness }) {
                   {service.description && <p className="mt-0.5 text-sm text-muted">{service.description}</p>}
                   <p className="mt-2 flex items-center gap-1 text-xs text-muted">
                     <Clock className="size-3.5" /> {service.durationMin} min
-                    {service.depositCents > 0 && <> · Adelanto {formatPEN(service.depositCents)}</>}
+                    {depositLabel(business, service) && <> · {depositLabel(business, service)}</>}
                   </p>
                 </div>
                 <p className="font-semibold whitespace-nowrap">{formatPEN(service.priceCents)}</p>
@@ -465,10 +465,13 @@ function DetailsStep(props: {
         </span>
       </label>
 
-      {service.depositCents > 0 && (
+      {depositLabel(business, service) && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
-          Este servicio requiere un adelanto de <strong>{formatPEN(service.depositCents)}</strong> por Yape. Te
-          indicaremos cómo pagarlo al confirmar.
+          {business.depositPolicy === "always"
+            ? "Este servicio requiere"
+            : "Si es tu primera visita, este servicio pide"}{" "}
+          un adelanto de <strong>{formatPEN(service.depositCents)}</strong> por Yape para separar tu horario. Se
+          descuenta del total y te indicaremos cómo pagarlo al confirmar.
         </p>
       )}
 
@@ -481,6 +484,22 @@ function DetailsStep(props: {
       </Button>
     </form>
   );
+}
+
+/** Short label for a service's deposit on the public page, or null if nobody pays one. */
+function depositLabel(business: PublicBusiness["business"], service: Service): string | null {
+  if (service.depositCents <= 0 || !business.yapeNumber || business.depositPolicy === "never") return null;
+  const amount = `Adelanto ${formatPEN(service.depositCents)}`;
+  return business.depositPolicy === "always" ? amount : `${amount} en tu primera visita`;
+}
+
+/** "6:30 p. m.", or "6:30 p. m. del jueves 27 de noviembre" when it is not today. */
+function formatDue(iso: string, tz: string): string {
+  const date = localDateOf(Date.parse(iso), tz);
+  const time = formatTime(iso, tz);
+  return date === localDateOf(Date.now(), tz)
+    ? time
+    : `${time} del ${formatDateLong(date, tz).toLowerCase().replace(",", "")}`;
 }
 
 function DoneStep({
@@ -524,6 +543,12 @@ function DoneStep({
             Yapea al <strong>{business.yapeNumber}</strong> a nombre de {business.name} y envía la captura por WhatsApp.
             El negocio confirmará tu cita cuando lo reciba.
           </p>
+          {booking.depositDueAt && (
+            <p>
+              Envíalo antes de las <strong>{formatDue(booking.depositDueAt, tz)}</strong>; si no, el horario se libera
+              para otra persona.
+            </p>
+          )}
         </Card>
       )}
 

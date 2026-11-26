@@ -51,6 +51,9 @@ export function createDemoState(now = Date.now()): DemoState {
     maxAdvanceDays: 21,
     slotStepMin: 15,
     yapeNumber: "987 000 111",
+    // The recommended policy: regulars book without paying anything up front.
+    depositPolicy: "new_or_no_show",
+    depositHoldMin: 120,
   };
 
   const services: Service[] = [

@@ -102,6 +102,9 @@ function DrawerBody({
                 }
               >
                 {formatPEN(booking.depositCents)} · {booking.depositPaid ? "recibido" : "pendiente"}
+                {booking.status === "pending_deposit" && booking.depositDueAt && (
+                  <> · se libera a las {formatTime(booking.depositDueAt, tz)}</>
+                )}
               </span>
             }
           />
