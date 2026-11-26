@@ -12,7 +12,7 @@ type CustomerRow = typeof customers.$inferSelect;
 const toCustomer = (c: CustomerRow): Customer => ({
   id: c.id,
   name: c.name,
-  phone: c.phone,
+  phone: c.phone ?? undefined,
   marketingConsent: c.marketingConsent,
   notes: c.notes ?? undefined,
 });

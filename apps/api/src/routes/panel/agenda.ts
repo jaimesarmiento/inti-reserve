@@ -8,10 +8,18 @@ import {
   dateRangeQuerySchema,
   rescheduleSchema,
   updateBookingSchema,
+  walkInSchema,
   zonedToUtc,
 } from "@inti-reserve/shared";
 import { staffSlotsForDay } from "../../availability";
-import { createBooking, isOverlapError, rescheduleBooking, staffForService, toBooking } from "../../bookings";
+import {
+  createBooking,
+  createWalkIn,
+  isOverlapError,
+  rescheduleBooking,
+  staffForService,
+  toBooking,
+} from "../../bookings";
 import { withTenant } from "../../db/client";
 import { expireUnpaidDeposits } from "../../deposits";
 import { bookings, services } from "../../db/schema";
@@ -78,6 +86,25 @@ export const agendaRoutes = new Hono<PanelEnv>()
     const business = c.get("business");
     try {
       const outcome = await withTenant(business.id, (tx) => createBooking(tx, business, input, { fromPanel: true }));
+      if (outcome.kind === "not_found") return c.json({ error: outcome.message }, 404);
+      if (outcome.kind === "unavailable") return c.json({ error: outcome.message }, 409);
+      return c.json({ booking: outcome.booking }, 201);
+    } catch (err) {
+      if (isOverlapError(err)) return c.json({ error: OVERLAP }, 409);
+      throw err;
+    }
+  })
+
+  /** "Atender ahora": a customer without a booking, served right away. */
+  .post("/walk-ins", validate("json", walkInSchema), async (c) => {
+    const input = c.req.valid("json");
+    const { role, staffId } = c.get("membership");
+    if (role === "staff" && input.staffId !== staffId) {
+      return c.json({ error: "Solo puedes registrar clientes en tu propia agenda" }, 403);
+    }
+    const business = c.get("business");
+    try {
+      const outcome = await withTenant(business.id, (tx) => createWalkIn(tx, business, input));
       if (outcome.kind === "not_found") return c.json({ error: outcome.message }, 404);
       if (outcome.kind === "unavailable") return c.json({ error: outcome.message }, 409);
       return c.json({ booking: outcome.booking }, 201);
