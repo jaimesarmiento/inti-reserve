@@ -1,3 +1,4 @@
+import { selectedBusinessId } from "../business";
 import { ApiError, ConflictError, NotFoundError, UnauthorizedError } from "./types";
 
 /**
@@ -10,7 +11,11 @@ export async function http<T>(method: string, path: string, body?: unknown): Pro
     res = await fetch(`/api${path}`, {
       method,
       credentials: "include",
-      headers: body !== undefined ? { "content-type": "application/json" } : undefined,
+      headers: {
+        ...(body !== undefined ? { "content-type": "application/json" } : {}),
+        // Which business to act on when the account belongs to several.
+        ...(selectedBusinessId() ? { "x-business-id": selectedBusinessId()! } : {}),
+      },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -28,7 +33,7 @@ export async function http<T>(method: string, path: string, body?: unknown): Pro
   const message = data.error ?? "Algo salió mal. Inténtalo de nuevo.";
   if (res.status === 401) throw new UnauthorizedError(message);
   if (res.status === 404) throw new NotFoundError(message);
-  if (res.status === 409) throw new ConflictError(message, data.fields);
+  if (res.status === 409) throw new ConflictError(message, data.fields, data.code);
   throw new ApiError(message, res.status, data.fields, data.code);
 }
 

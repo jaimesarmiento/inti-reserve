@@ -23,12 +23,15 @@ import {
   type RebookSuggestion,
   type Service,
   type StaffMember,
+  type PendingInvitation,
+  INVITATION_TTL_DAYS,
 } from "@inti-reserve/shared";
 import { createDemoState, type DemoState } from "../mock-data";
 import {
   ConflictError,
   NotFoundError,
   type CustomerSummary,
+  type PanelStaff,
   type DataApi,
   type PanelState,
   type PublicBusiness,
@@ -41,7 +44,7 @@ import {
  * product without an account or database (the /demo route).
  */
 
-const STORAGE_KEY = "inti-reserve:demo:v4";
+const STORAGE_KEY = "inti-reserve:demo:v5";
 const latency = () => new Promise((r) => setTimeout(r, 120 + Math.random() * 180));
 
 function load(): DemoState {
@@ -111,7 +114,7 @@ function availability(
   if (!service) throw new NotFoundError("Servicio no encontrado");
   const now = Date.now();
   return state.staff
-    .filter((st) => st.serviceIds.includes(service.id) && (!q.staffId || st.id === q.staffId))
+    .filter((st) => st.active !== false && st.serviceIds.includes(service.id) && (!q.staffId || st.id === q.staffId))
     .map((st) => ({
       staffId: st.id,
       slots: slotsFor(state, st, service, q.date, now, opts)
@@ -124,7 +127,7 @@ function insertBooking(state: DemoState, input: CreateBookingInput, opts: SlotOp
   const data = createBookingSchema.parse(input);
   const { business } = state;
   const service = state.services.find((s) => s.id === data.serviceId);
-  const staff = state.staff.find((s) => s.id === data.staffId);
+  const staff = state.staff.find((s) => s.id === data.staffId && s.active !== false);
   if (!service || !staff?.serviceIds.includes(service.id)) throw new NotFoundError("Servicio no encontrado");
 
   // Simulated equivalent of Postgres's exclusion constraint.
@@ -200,8 +203,13 @@ export const demoApi: DataApi = {
     return {
       business,
       // Only visible services that at least one staff member performs (otherwise there would be no slots).
-      services: state.services.filter((s) => s.active && state.staff.some((st) => st.serviceIds.includes(s.id))),
-      staff: state.staff.map(({ id, name, color, serviceIds }) => ({ id, name, color, serviceIds })),
+      services: state.services.filter(
+        (s) => s.active && state.staff.some((st) => st.active !== false && st.serviceIds.includes(s.id)),
+      ),
+      // Deactivated staff are not offered to customers.
+      staff: state.staff
+        .filter((st) => st.active !== false)
+        .map(({ id, name, color, serviceIds }) => ({ id, name, color, serviceIds })),
     };
   },
 
@@ -338,7 +346,7 @@ export const demoApi: DataApi = {
     return service;
   },
 
-  async saveStaff(id: string | undefined, input: StaffInput): Promise<StaffMember> {
+  async saveStaff(id: string | undefined, input: StaffInput): Promise<PanelStaff> {
     await latency();
     const data = staffInputSchema.parse(input);
     const state = load();
@@ -346,7 +354,7 @@ export const demoApi: DataApi = {
     if (id && !member) throw new NotFoundError("Profesional no encontrado");
     if (member) Object.assign(member, data);
     else {
-      member = { id: `stf-${crypto.randomUUID()}`, ...data };
+      member = { id: `stf-${crypto.randomUUID()}`, ...data, active: true, hasAccount: false };
       state.staff.push(member);
     }
     save(state);
@@ -376,5 +384,61 @@ export const demoApi: DataApi = {
     const state = load();
     state.timeOff = state.timeOff.filter((t) => t.id !== id);
     save(state);
+  },
+
+  // ---- Team access (simulated: no real accounts in the demo) ----
+
+  async listInvitations() {
+    await latency();
+    const now = new Date().toISOString();
+    return (load().invitations ?? []).filter((i) => i.expiresAt > now);
+  },
+
+  async createInvitation(staffId) {
+    await latency();
+    const state = load();
+    const member = state.staff.find((s) => s.id === staffId);
+    if (!member) throw new NotFoundError("Profesional no encontrado");
+    if (member.hasAccount) throw new ConflictError("Este profesional ya tiene cuenta");
+    // Same rule as the API: one live link per staff member.
+    const invitations = (state.invitations ?? []).filter((i) => i.staffId !== staffId);
+    const invitation: PendingInvitation = {
+      id: `inv-${crypto.randomUUID()}`,
+      staffId,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + INVITATION_TTL_DAYS * 86_400_000).toISOString(),
+    };
+    state.invitations = [...invitations, invitation];
+    save(state);
+    // A demo token: the link opens a page explaining that demo invitations are not real.
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const token = btoa(String.fromCharCode(...bytes))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+    return { invitation, token };
+  },
+
+  async revokeInvitation(id) {
+    await latency();
+    const state = load();
+    state.invitations = (state.invitations ?? []).filter((i) => i.id !== id);
+    save(state);
+  },
+
+  async setStaffActive(staffId, active) {
+    await latency();
+    const state = load();
+    const member = state.staff.find((s) => s.id === staffId);
+    if (!member) throw new NotFoundError("Profesional no encontrado");
+    if (!active && member.role === "owner") throw new ConflictError("El negocio necesita al menos un dueño activo");
+    member.active = active;
+    if (!active) state.invitations = (state.invitations ?? []).filter((i) => i.staffId !== staffId);
+    save(state);
+    const now = new Date().toISOString();
+    const upcomingBookings = state.bookings.filter(
+      (b) => b.staffId === staffId && (b.status === "confirmed" || b.status === "pending_deposit") && b.startsAt > now,
+    ).length;
+    return { active, upcomingBookings };
   },
 };

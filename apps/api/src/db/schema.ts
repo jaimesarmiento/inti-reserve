@@ -206,3 +206,35 @@ export const bookings = pgTable(
     index("bookings_customer_idx").on(t.customerId, t.startsAt),
   ],
 );
+
+/**
+ * Team invitations: a one-time link that lets a person create (or use) an
+ * account and claim an existing staff record, inheriting its role, services
+ * and hours.
+ *
+ * Only a SHA-256 hash of the token is stored, never the token itself: a
+ * database leak does not expose usable links. RLS (migration 0005) exposes
+ * rows to the active business, and to a lookup by token hash so the invitee,
+ * who is not a member yet, can read and accept it.
+ */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: id(),
+    businessId: businessId(),
+    staffId: uuid("staff_id").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    acceptedByUserId: text("accepted_by_user_id").references(() => user.id, { onDelete: "set null" }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.businessId, t.staffId], foreignColumns: [staff.businessId, staff.id] }).onDelete(
+      "cascade",
+    ),
+    index("invitations_staff_idx").on(t.staffId),
+  ],
+);

@@ -27,7 +27,12 @@ export const accountRoutes = new Hono<{ Variables: { user: { id: string; name: s
       : [];
     return c.json({
       user,
-      businesses: list.map((b) => ({ ...b, role: memberships.find((m) => m.businessId === b.id)!.role })),
+      // Same order as the memberships (oldest first), with the user's own staff id and role.
+      businesses: memberships.map((m) => ({
+        ...list.find((b) => b.id === m.businessId)!,
+        role: m.role,
+        staffId: m.staffId,
+      })),
     });
   })
 

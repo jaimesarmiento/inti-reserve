@@ -1,6 +1,7 @@
 import { useNow } from "@/lib/use-now";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  INVITATION_TTL_DAYS,
   STAFF_ROLES,
   addDays,
   localDateOf,
@@ -10,22 +11,38 @@ import {
   timeOffInputSchema,
   weeklyHoursSchema,
   zonedToUtc,
+  type PendingInvitation,
   type StaffMember,
   type StaffRole,
   type TimeOff,
   type WeeklyHours,
 } from "@inti-reserve/shared";
-import { CalendarOff, Check, Pencil, Plus, Trash2, UserPlus, X } from "lucide-react";
+import {
+  CalendarOff,
+  Check,
+  Copy,
+  Link2,
+  MessageCircle,
+  Pencil,
+  Plus,
+  Send,
+  Trash2,
+  UserCheck,
+  UserPlus,
+  UserX,
+  X,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { useCanManage, usePanelData } from "@/components/panel/panel-context";
-import { PageHeader, ReadOnlyNote } from "@/components/panel/shell";
+import { useCanManage, useMembership, usePanelData } from "@/components/panel/panel-context";
+import { PageHeader, ROLE_LABEL, ReadOnlyNote } from "@/components/panel/shell";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
-import { api } from "@/lib/api";
+import { ApiError, api, type PanelStaff } from "@/lib/api";
+import { isDemo } from "@/lib/mode";
 import { cn, formatDateLong, formatTime } from "@/lib/utils";
 
 const DAYS: { idx: keyof WeeklyHours; label: string }[] = [
@@ -38,7 +55,6 @@ const DAYS: { idx: keyof WeeklyHours; label: string }[] = [
   { idx: 0, label: "Domingo" },
 ];
 
-const ROLE_LABEL: Record<StaffRole, string> = { owner: "Dueño", admin: "Administrador", staff: "Profesional" };
 const COLORS = ["#f59e0b", "#0ea5e9", "#10b981", "#8b5cf6", "#ef4444", "#ec4899", "#14b8a6", "#64748b"];
 
 const DEFAULT_HOURS: WeeklyHours = {
@@ -55,9 +71,28 @@ export function TeamPage() {
   const { data: state } = usePanelData();
   const [editing, setEditing] = useState<{ member?: StaffMember } | null>(null);
   const [offFor, setOffFor] = useState<StaffMember | null>(null);
+  const [inviteFor, setInviteFor] = useState<PanelStaff | null>(null);
+  const [statusFor, setStatusFor] = useState<PanelStaff | null>(null);
   const canManage = useCanManage();
+  const membership = useMembership();
+  const qc = useQueryClient();
+  const { data: invitations = [] } = useQuery({
+    queryKey: ["invitations"],
+    queryFn: api.listInvitations,
+    enabled: canManage,
+  });
+  const revoke = useMutation({
+    mutationFn: api.revokeInvitation,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["invitations"] }),
+  });
+  const reactivate = useMutation({
+    mutationFn: (staffId: string) => api.setStaffActive(staffId, true),
+    onSuccess: () => void qc.invalidateQueries(),
+  });
 
   if (!state) return null;
+  // Active members first; deactivated ones stay listed (their history is kept) but collapsed.
+  const team = [...state.staff].sort((a, b) => Number(b.active !== false) - Number(a.active !== false));
 
   return (
     <div className="space-y-6">
@@ -75,45 +110,118 @@ export function TeamPage() {
 
       {!canManage && <ReadOnlyNote />}
 
-      {state.staff.map((member) => (
-        <Card key={member.id} className="overflow-hidden">
-          <div className="flex flex-col gap-4 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="flex min-w-0 items-center gap-4">
-              <Avatar name={member.name} color={member.color} size="lg" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h2 className="truncate text-xl font-semibold tracking-tight">{member.name}</h2>
-                  <Badge className="bg-soft text-muted">{ROLE_LABEL[member.role]}</Badge>
+      {team.map((member) => {
+        const active = member.active !== false;
+        const invitation = invitations.find((i) => i.staffId === member.id);
+        const isMe = !isDemo() && member.id === membership?.staffId;
+        return (
+          <Card
+            key={member.id}
+            role="region"
+            aria-labelledby={`staff-${member.id}-name`}
+            className={cn("overflow-hidden", !active && "opacity-80")}
+          >
+            <div className="flex flex-col gap-4 border-b border-line p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex min-w-0 items-center gap-4">
+                <Avatar name={member.name} color={member.color} size="lg" />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 id={`staff-${member.id}-name`} className="truncate text-xl font-semibold tracking-tight">
+                      {member.name}
+                      {isMe && <span className="font-normal text-muted"> (tú)</span>}
+                    </h2>
+                    <Badge className="bg-soft text-muted">{ROLE_LABEL[member.role]}</Badge>
+                    <AccessBadge member={member} invitation={invitation} tz={state.business.timeZone} />
+                  </div>
+                  <p className="mt-1 text-sm text-muted">
+                    {member.serviceIds.length === 0
+                      ? "Sin servicios asignados"
+                      : state.services
+                          .filter((s) => member.serviceIds.includes(s.id))
+                          .map((s) => s.name)
+                          .join(" · ")}
+                  </p>
                 </div>
-                <p className="mt-1 text-sm text-muted">
-                  {member.serviceIds.length === 0
-                    ? "Sin servicios asignados"
-                    : state.services
-                        .filter((s) => member.serviceIds.includes(s.id))
-                        .map((s) => s.name)
-                        .join(" · ")}
-                </p>
               </div>
+              {canManage && (
+                <div className="flex flex-wrap gap-2">
+                  {active && (
+                    <Button variant="outline" onClick={() => setEditing({ member })}>
+                      <Pencil /> Editar datos
+                    </Button>
+                  )}
+                  {active && !member.hasAccount && (
+                    <Button variant={invitation ? "outline" : "primary"} onClick={() => setInviteFor(member)}>
+                      <Send /> {invitation ? "Nuevo enlace" : "Invitar al panel"}
+                    </Button>
+                  )}
+                  {invitation && (
+                    <Button variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(invitation.id)}>
+                      <X /> Cancelar invitación
+                    </Button>
+                  )}
+                  {active && !isMe && member.role !== "owner" && (
+                    <Button variant="danger-soft" onClick={() => setStatusFor(member)}>
+                      <UserX /> Desactivar
+                    </Button>
+                  )}
+                  {!active && (
+                    <Button
+                      variant="outline"
+                      disabled={reactivate.isPending}
+                      onClick={() => reactivate.mutate(member.id)}
+                    >
+                      <UserCheck /> Reactivar
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
-            {canManage && (
-              <Button variant="outline" onClick={() => setEditing({ member })} className="self-start sm:self-auto">
-                <Pencil /> Editar datos
-              </Button>
-            )}
-          </div>
 
-          <div className="grid xl:grid-cols-[1.5fr_1fr] xl:divide-x xl:divide-line [&>*]:min-w-0">
-            <HoursEditor key={member.id} member={member} readOnly={!canManage} />
-            <TimeOffList
-              member={member}
-              timeOff={state.timeOff.filter((t) => t.staffId === member.id)}
-              tz={state.business.timeZone}
-              onAdd={() => setOffFor(member)}
-              readOnly={!canManage}
-            />
-          </div>
-        </Card>
-      ))}
+            {active ? (
+              <div className="grid xl:grid-cols-[1.5fr_1fr] xl:divide-x xl:divide-line [&>*]:min-w-0">
+                <HoursEditor key={member.id} member={member} readOnly={!canManage} />
+                <TimeOffList
+                  member={member}
+                  timeOff={state.timeOff.filter((t) => t.staffId === member.id)}
+                  tz={state.business.timeZone}
+                  onAdd={() => setOffFor(member)}
+                  readOnly={!canManage}
+                />
+              </div>
+            ) : (
+              <p className="px-5 py-4 text-sm text-muted sm:px-6">
+                Desactivado: no recibe reservas ni tiene acceso al panel. Su historial de citas se conserva.
+              </p>
+            )}
+          </Card>
+        );
+      })}
+
+      <Dialog
+        open={inviteFor !== null}
+        onClose={() => setInviteFor(null)}
+        title={`Invitar a ${inviteFor?.name ?? ""}`}
+        description="Creará su propia cuenta y entrará al panel con su rol, sus servicios y su horario."
+      >
+        {inviteFor && (
+          <InviteForm
+            key={inviteFor.id}
+            member={inviteFor}
+            businessName={state.business.name}
+            tz={state.business.timeZone}
+            onDone={() => setInviteFor(null)}
+          />
+        )}
+      </Dialog>
+
+      <Dialog
+        open={statusFor !== null}
+        onClose={() => setStatusFor(null)}
+        title={`¿Desactivar a ${statusFor?.name ?? ""}?`}
+      >
+        {statusFor && <DeactivateForm key={statusFor.id} member={statusFor} onDone={() => setStatusFor(null)} />}
+      </Dialog>
 
       <Dialog
         open={editing !== null}
@@ -565,5 +673,166 @@ function StaffForm({ member, onDone }: { member?: StaffMember; onDone: () => voi
         </Button>
       </div>
     </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+/** Panel access status: has an account, invitation pending, no access, or deactivated. */
+function AccessBadge({ member, invitation, tz }: { member: PanelStaff; invitation?: PendingInvitation; tz: string }) {
+  if (member.active === false) return <Badge className="border border-line text-muted">Inactivo</Badge>;
+  if (member.hasAccount) {
+    return (
+      <Badge dot className="bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300">
+        Con acceso al panel
+      </Badge>
+    );
+  }
+  if (invitation) {
+    const expires = formatDateLong(localDateOf(Date.parse(invitation.expiresAt), tz), tz).toLowerCase();
+    return (
+      <Badge dot className="bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+        Invitación pendiente · vence el {expires}
+      </Badge>
+    );
+  }
+  return <Badge className="border border-line text-muted">Sin acceso al panel</Badge>;
+}
+
+function InviteForm({
+  member,
+  businessName,
+  tz,
+  onDone,
+}: {
+  member: PanelStaff;
+  businessName: string;
+  tz: string;
+  onDone: () => void;
+}) {
+  const qc = useQueryClient();
+  const [copied, setCopied] = useState(false);
+  const mutation = useMutation({
+    mutationFn: () => api.createInvitation(member.id),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["invitations"] }),
+  });
+
+  if (!mutation.data) {
+    return (
+      <div className="space-y-4">
+        <ul className="list-disc space-y-2 pl-5 text-sm text-muted">
+          <li>Genera un enlace y envíaselo por WhatsApp o como prefieras.</li>
+          <li>
+            Sirve una sola vez y vence en {INVITATION_TTL_DAYS} días. Si generas otro, el anterior deja de funcionar.
+          </li>
+          <li>Entrará como {ROLE_LABEL[member.role].toLowerCase()}; puedes cambiar su rol en «Editar datos».</li>
+        </ul>
+        {mutation.isError && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {mutation.error instanceof ApiError ? mutation.error.message : "No se pudo crear el enlace."}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onDone}>
+            Cancelar
+          </Button>
+          <Button onClick={() => mutation.mutate()} disabled={mutation.isPending} data-autofocus>
+            <Link2 /> {mutation.isPending ? "Creando…" : "Crear enlace"}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const url = `${window.location.origin}/invitacion/${mutation.data.token}`;
+  const expires = formatDateLong(localDateOf(Date.parse(mutation.data.invitation.expiresAt), tz), tz).toLowerCase();
+  const message = `Hola ${member.name.split(" ")[0]}, te invito a unirte al equipo de ${businessName} en Inti Reserve: ${url}`;
+
+  return (
+    <div className="space-y-4">
+      <Field label="Enlace de invitación" hint={`Vence el ${expires} y sirve una sola vez.`}>
+        <Input readOnly value={url} onFocus={(e) => e.target.select()} className="font-mono text-xs" />
+      </Field>
+      <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
+        {isDemo()
+          ? "En la demo este enlace es de ejemplo: no lleva a una invitación real."
+          : "Por seguridad, este enlace se muestra solo ahora. Si lo pierdes, genera uno nuevo."}
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button
+          variant="outline"
+          className="sm:flex-1"
+          onClick={async () => {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+          }}
+        >
+          {copied ? <Check /> : <Copy />} {copied ? "Copiado" : "Copiar enlace"}
+        </Button>
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-medium text-[#06301a] hover:brightness-95 sm:flex-1"
+        >
+          <MessageCircle className="size-4" /> Enviar por WhatsApp
+        </a>
+      </div>
+      {/* Announces the copy result to screen readers. */}
+      <p role="status" className="sr-only">
+        {copied ? "Enlace copiado al portapapeles" : ""}
+      </p>
+      <div className="flex justify-end">
+        <Button onClick={onDone}>Listo</Button>
+      </div>
+    </div>
+  );
+}
+
+function DeactivateForm({ member, onDone }: { member: PanelStaff; onDone: () => void }) {
+  const qc = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: () => api.setStaffActive(member.id, false),
+    onSuccess: () => void qc.invalidateQueries(),
+  });
+
+  if (mutation.data) {
+    const n = mutation.data.upcomingBookings;
+    return (
+      <div className="space-y-4">
+        <p role="status" className="text-sm">
+          {member.name} quedó desactivado.
+          {n > 0 &&
+            ` Tiene ${n} ${n === 1 ? "cita próxima" : "citas próximas"}: reprográmalas o cancélalas desde la Agenda.`}
+        </p>
+        <div className="flex justify-end">
+          <Button onClick={onDone} data-autofocus>
+            Entendido
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">
+        Dejará de recibir reservas y perderá el acceso al panel. Su historial de citas se conserva y puedes reactivarlo
+        cuando quieras.
+      </p>
+      {mutation.isError && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {mutation.error instanceof ApiError ? mutation.error.message : "No se pudo desactivar."}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" onClick={onDone} data-autofocus>
+          Cancelar
+        </Button>
+        <Button variant="danger" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+          <UserX /> {mutation.isPending ? "Desactivando…" : "Desactivar"}
+        </Button>
+      </div>
+    </div>
   );
 }

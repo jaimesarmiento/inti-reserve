@@ -36,6 +36,13 @@
       "when": 1795480043019,
       "tag": "0004_bookings_business_cascade",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795635571540,
+      "tag": "0005_team_invitations",
+      "breakpoints": true
     }
   ]
 }

@@ -116,6 +116,19 @@ const demoRoute = createRoute({
   },
 });
 
+/** Invitation link: always uses the real API (the demo has no accounts). */
+const invitationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/invitacion/$token",
+  beforeLoad: ({ context }) => {
+    if (isDemo()) {
+      setDemo(false);
+      context.queryClient.clear();
+    }
+  },
+  component: lazyRouteComponent(() => import("./routes/invitation"), "InvitationPage"),
+});
+
 const VIEWS: AgendaView[] = ["day", "week", "month", "list"];
 
 const panelChildren = [
@@ -174,6 +187,7 @@ const router = createRouter({
     signupRoute,
     onboardingRoute,
     demoRoute,
+    invitationRoute,
     panelRoute.addChildren([...panelChildren]),
     bookingRoute,
   ]),

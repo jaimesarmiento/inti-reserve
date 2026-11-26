@@ -17,7 +17,8 @@ Working end to end: a business signs up, sets up services and working hours, sha
 | Panel: agenda, bookings, customers, rebooking, services, team, settings  | ✅ real API and demo, with roles |
 | Availability, time zones and rebooking suggestions (`packages/shared`)   | ✅ with tests                    |
 | Multi-tenant Postgres: exclusion constraint + RLS                        | ✅ with integration tests        |
-| Team invitations, password reset, WhatsApp reminders                     | ⏳ pending                       |
+| Team invitations (`/invitacion/:token`), deactivation, business switcher | ✅ with e2e against the API      |
+| Password reset, WhatsApp reminders                                       | ⏳ pending                       |
 
 ## Stack
 
@@ -30,6 +31,7 @@ Working end to end: a business signs up, sets up services and working hours, sha
 
 - **Zero double bookings, guaranteed by the database.** `bookings_no_overlap` is an _exclusion constraint_ (`btree_gist` + `tstzrange`). If two customers confirm the same slot at once, the second insert fails (`23P01`) and the API answers 409. See `apps/api/drizzle/0001_constraints_and_rls.sql` and its concurrency test.
 - **Authentication:** Better Auth (email and password, httpOnly cookie session, rate limiting). Better Auth only identifies the user; their business and role come from `staff.user_id`. Roles: owner and admin configure the business; a staff member sees everything and only modifies their own bookings.
+- **Team invitations:** the owner or an admin generates a single-use link (7 days) for a team member without an account. Only the SHA-256 hash of the token is stored, so the plaintext link is shown once; a new link revokes the previous one. Accepting locks the invitation row (`FOR UPDATE`) and links the account to that `staff` row, so the role comes from the team member, never from the link. The link is readable before joining through a dedicated RLS policy keyed on the token hash (`withInvitationToken`). A user who belongs to several businesses picks one in the sidebar (`x-business-id` header).
 - **Three-layer multi-tenancy:** API queries filter by business, composite FKs `(business_id, id)`, and Row Level Security with `app.business_id` set per transaction (`withTenant`).
 - **Time zones:** instants stored as `timestamptz` (UTC); working hours in the business's local time (`America/Lima` by default, never hard-coded).
 - **Price frozen at booking time:** changing a service's price does not alter past bookings.
@@ -82,11 +84,12 @@ Every screen uses `api` (`apps/web/src/lib/api`), which delegates to `real.ts` (
 
 ### API
 
-| Prefix              | Purpose                                                                  | Requires                      |
-| ------------------- | ------------------------------------------------------------------------ | ----------------------------- |
-| `/api/public/:slug` | Booking page: business, availability and creating a booking              | Nothing                       |
-| `/api/auth/*`       | Better Auth: `sign-up/email`, `sign-in/email`, `sign-out`, `get-session` | Nothing                       |
-| `/api/account`      | `me`, `slug-availability` and `onboarding` (create the business)         | Session                       |
-| `/api/panel`        | Agenda, services, team and hours, time off, settings, customers          | Session + business membership |
+| Prefix              | Purpose                                                                      | Requires                      |
+| ------------------- | ---------------------------------------------------------------------------- | ----------------------------- |
+| `/api/public/:slug` | Booking page: business, availability and creating a booking                  | Nothing                       |
+| `/api/auth/*`       | Better Auth: `sign-up/email`, `sign-in/email`, `sign-out`, `get-session`     | Nothing                       |
+| `/api/account`      | `me`, `slug-availability` and `onboarding` (create the business)             | Session                       |
+| `/api/invitations`  | `GET /:token` (preview) and `POST /:token/accept`                            | Nothing / session             |
+| `/api/panel`        | Agenda, services, team and hours, invitations, time off, settings, customers | Session + business membership |
 
 > RLS does not apply to superusers. In production the API must connect with a role without `SUPERUSER` or `BYPASSRLS`.

@@ -23,6 +23,7 @@ export const RESERVED_SLUGS = [
   "demo",
   "entrar",
   "inti",
+  "invitacion",
   "panel",
   "registro",
   "salir",

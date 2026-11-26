@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { peruMobileSchema, slugSchema } from "./schemas";
 import { parseHHMM } from "./time";
-import { STAFF_ROLES } from "./types";
+import { STAFF_ROLES, type StaffRole } from "./types";
 
 /**
  * Business configuration schemas (services, team, working hours, time off and
@@ -110,3 +110,29 @@ export const businessSettingsSchema = z.object({
   slotStepMin: z.number().refine((n) => (SLOT_STEPS as readonly number[]).includes(n), "Intervalo no permitido"),
 });
 export type BusinessSettingsInput = z.input<typeof businessSettingsSchema>;
+
+/** How long an invitation link stays valid. */
+export const INVITATION_TTL_DAYS = 7;
+
+/** Activate or deactivate a staff member (deactivated: no access, no bookings, history kept). */
+export const staffStatusSchema = z.object({ active: z.boolean() });
+
+/** What an invitee sees before accepting. */
+export interface InvitationPreview {
+  businessName: string;
+  staffName: string;
+  role: StaffRole;
+  expiresAt: string;
+}
+
+/** A pending invitation as listed in the panel (the token is never listed). */
+export interface PendingInvitation {
+  id: string;
+  staffId: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+/** Why an invitation link can no longer be used. */
+export const INVITATION_UNUSABLE = ["EXPIRED", "USED", "REVOKED"] as const;
+export type InvitationUnusableReason = (typeof INVITATION_UNUSABLE)[number];

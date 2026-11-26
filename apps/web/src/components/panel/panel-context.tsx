@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Booking, BookingStatus, StaffRole } from "@inti-reserve/shared";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { accountApi, api, type PanelState } from "@/lib/api";
+import { selectedBusinessId } from "@/lib/business";
 import { isDemo } from "@/lib/mode";
 import { BookingDrawer } from "./booking-drawer";
 import { BookingForm, type BookingFormIntent } from "./booking-form";
@@ -16,11 +17,21 @@ export function useAccount() {
   return useQuery({ queryKey: ["me"], queryFn: accountApi.me, enabled: !isDemo(), staleTime: 5 * 60_000 });
 }
 
+/**
+ * The user's membership in the active business: the selected one if it is
+ * still valid, otherwise the oldest (same default as the API).
+ */
+export function useMembership() {
+  const { data } = useAccount();
+  const selected = selectedBusinessId();
+  return data?.businesses.find((b) => b.id === selected) ?? data?.businesses[0];
+}
+
 /** The user's role in the active business. The demo browses as owner. */
 export function useRole(): StaffRole {
-  const { data } = useAccount();
+  const membership = useMembership();
   if (isDemo()) return "owner";
-  return data?.businesses[0]?.role ?? "staff";
+  return membership?.role ?? "staff";
 }
 
 /** Owner and admin change the configuration; a staff member can only view it. */
