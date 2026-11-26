@@ -138,6 +138,11 @@ export function LoginPage() {
         <Field label="Contraseña">
           <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
         </Field>
+        <p className="-mt-1 text-right text-sm">
+          <Link to="/recuperar" className="text-muted underline underline-offset-2 hover:text-fg">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </p>
         <FormError message={error} />
         <Button type="submit" size="lg" className="w-full" disabled={pending}>
           {pending ? "Entrando…" : "Entrar"}

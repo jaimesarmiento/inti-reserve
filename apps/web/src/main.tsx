@@ -88,6 +88,19 @@ const signupRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/auth"), "SignupPage"),
 });
 
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/recuperar",
+  component: lazyRouteComponent(() => import("./routes/password"), "ForgotPasswordPage"),
+});
+
+/** The token arrives in the fragment (#token=…), never in the path or query. */
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/nueva-clave",
+  component: lazyRouteComponent(() => import("./routes/password"), "ResetPasswordPage"),
+});
+
 const onboardingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/alta",
@@ -185,6 +198,8 @@ const router = createRouter({
     indexRoute,
     loginRoute,
     signupRoute,
+    forgotPasswordRoute,
+    resetPasswordRoute,
     onboardingRoute,
     demoRoute,
     invitationRoute,
