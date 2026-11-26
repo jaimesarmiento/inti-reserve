@@ -71,3 +71,30 @@ test.describe("Panel: flows", () => {
     await expect(page.getByRole("heading", { name: "Servicios", level: 1 })).toBeVisible();
   });
 });
+
+test.describe("Home: WhatsApp reminders", () => {
+  test("opens WhatsApp with the message and marks the booking as reminded", async ({ page, context }) => {
+    // Never reach the real WhatsApp from the tests.
+    await context.route("https://wa.me/**", (route) => route.fulfill({ status: 200, body: "WhatsApp" }));
+    await page.goto("/panel");
+    const card = page.getByRole("region", { name: "Recordatorios por WhatsApp" });
+    await expect(card.getByText("0 de 2 enviados")).toBeVisible();
+    await expectAccessible(page, "home with reminders");
+
+    const link = card.getByRole("link", { name: /^Recordar a .+ por WhatsApp/ }).first();
+    const popupPromise = page.waitForEvent("popup");
+    await link.click();
+    const popup = await popupPromise;
+    const url = new URL(popup.url());
+    expect(url.host).toBe("wa.me");
+    expect(url.searchParams.get("text")).toContain("Te recordamos tu cita");
+    await popup.close();
+
+    await expect(card.getByText("1 de 2 enviados")).toBeVisible();
+    await expect(card.getByText(/^Recordado · /)).toBeVisible();
+
+    // "Hoy" shows the rest of today's bookings.
+    await card.getByRole("tab", { name: "Hoy" }).click();
+    await expect(card.getByRole("tab", { name: "Hoy" })).toHaveAttribute("aria-selected", "true");
+  });
+});
