@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { BOOKING_STATUSES, DEFAULT_DEPOSIT_HOLD_MIN, DEPOSIT_POLICIES, STAFF_ROLES } from "@inti-reserve/shared";
@@ -167,8 +168,8 @@ export const customers = pgTable(
     id: id(),
     businessId: businessId(),
     name: text("name").notNull(),
-    /** E.164 */
-    phone: text("phone").notNull(),
+    /** E.164. Null only for the business's single anonymous walk-in customer. */
+    phone: text("phone"),
     marketingConsent: boolean("marketing_consent").notNull().default(false),
     consentAt: timestamp("consent_at", { withTimezone: true }),
     notes: text("notes"),
@@ -177,6 +178,10 @@ export const customers = pgTable(
   (t) => [
     unique("customers_business_id_id").on(t.businessId, t.id),
     unique("customers_business_phone").on(t.businessId, t.phone),
+    // At most one anonymous ("Cliente de paso") customer per business.
+    uniqueIndex("customers_business_anonymous")
+      .on(t.businessId)
+      .where(sql`${t.phone} is null`),
   ],
 );
 
@@ -199,6 +204,8 @@ export const bookings = pgTable(
     notes: text("notes"),
     /** When someone on the team sent the customer a reminder (manually, by WhatsApp). Cleared on reschedule. */
     reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    /** Recorded with "Atender ahora": the customer came in without a booking. */
+    walkIn: boolean("walk_in").notNull().default(false),
     /** An unpaid deposit past this instant cancels the booking (see expireUnpaidDeposits). */
     depositDueAt: timestamp("deposit_due_at", { withTimezone: true }),
     createdAt: createdAt(),
