@@ -68,6 +68,21 @@ export const createBookingSchema = z.object({
 export type CreateBookingInput = z.input<typeof createBookingSchema>;
 export type CreateBookingData = z.output<typeof createBookingSchema>;
 
+/** "Atender ahora": a customer who came in without a booking, served right away. */
+export const walkInSchema = z.object({
+  serviceId: z.string().min(1),
+  staffId: z.string().min(1),
+  /** Optional: without a phone, only kept as a note on the booking. */
+  name: z.string().trim().max(80).optional(),
+  phone: peruMobileSchema.optional(),
+  marketingConsent: z.boolean().default(false),
+});
+export type WalkInInput = z.input<typeof walkInSchema>;
+export type WalkInData = z.output<typeof walkInSchema>;
+
+/** Name of the shared customer for walk-ins who leave no phone. */
+export const ANONYMOUS_CUSTOMER_NAME = "Cliente de paso";
+
 export const availabilityQuerySchema = z.object({
   serviceId: z.string().min(1),
   staffId: z.string().min(1).optional(),
