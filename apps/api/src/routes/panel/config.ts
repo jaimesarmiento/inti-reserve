@@ -103,6 +103,8 @@ export const configRoutes = new Hono<PanelEnv>()
       minNoticeMin,
       maxAdvanceDays,
       slotStepMin,
+      depositPolicy,
+      depositHoldMin,
     } = c.get("business");
     return c.json({
       business: {
@@ -117,6 +119,8 @@ export const configRoutes = new Hono<PanelEnv>()
         minNoticeMin,
         maxAdvanceDays,
         slotStepMin,
+        depositPolicy,
+        depositHoldMin,
       },
     });
   })

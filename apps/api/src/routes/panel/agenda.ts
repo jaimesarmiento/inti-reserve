@@ -13,6 +13,7 @@ import {
 import { staffSlotsForDay } from "../../availability";
 import { createBooking, isOverlapError, rescheduleBooking, staffForService, toBooking } from "../../bookings";
 import { withTenant } from "../../db/client";
+import { expireUnpaidDeposits } from "../../deposits";
 import { bookings, services } from "../../db/schema";
 import { validate } from "../../lib/validate";
 import type { PanelEnv } from "../../middleware/session";
@@ -30,13 +31,14 @@ export const agendaRoutes = new Hono<PanelEnv>()
     const business = c.get("business");
     const start = new Date(zonedToUtc(from, 0, business.timeZone));
     const end = new Date(zonedToUtc(addDays(to, 1), 0, business.timeZone));
-    const rows = await withTenant(business.id, (tx) =>
-      tx
+    const rows = await withTenant(business.id, async (tx) => {
+      await expireUnpaidDeposits(tx);
+      return tx
         .select()
         .from(bookings)
         .where(and(lt(bookings.startsAt, end), gt(bookings.endsAt, start)))
-        .orderBy(asc(bookings.startsAt)),
-    );
+        .orderBy(asc(bookings.startsAt));
+    });
     return c.json({ bookings: rows.map(toBooking) });
   })
 

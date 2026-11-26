@@ -10,6 +10,7 @@ import {
   type WeeklyHours,
 } from "@inti-reserve/shared";
 import type { Tx } from "./db/client";
+import { expireUnpaidDeposits } from "./deposits";
 import { bookings, timeOff, workingHours } from "./db/schema";
 
 type BusinessRow = { timeZone: string; slotStepMin: number; minNoticeMin: number };
@@ -33,6 +34,8 @@ export async function staffSlotsForDay(
 ): Promise<Map<string, number[]>> {
   const result = new Map<string, number[]>();
   if (staffIds.length === 0) return result;
+  // Overdue unpaid deposits release their slots before computing availability.
+  await expireUnpaidDeposits(tx);
 
   const dayStart = new Date(zonedToUtc(date, 0, business.timeZone));
   const dayEnd = new Date(zonedToUtc(addDays(date, 1), 0, business.timeZone));
