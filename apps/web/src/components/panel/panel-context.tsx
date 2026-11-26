@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Booking, BookingStatus, StaffRole } from "@inti-reserve/shared";
+import type { Booking, StaffRole, UpdateBookingInput } from "@inti-reserve/shared";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { accountApi, api, type PanelState } from "@/lib/api";
 import { selectedBusinessId } from "@/lib/business";
@@ -49,8 +49,7 @@ export function useLookups(state: PanelState | undefined) {
 export function useUpdateBooking() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...patch }: { id: string; status?: BookingStatus; depositPaid?: boolean }) =>
-      api.updateBooking(id, patch),
+    mutationFn: ({ id, ...patch }: { id: string } & UpdateBookingInput) => api.updateBooking(id, patch),
     onSuccess: () => void qc.invalidateQueries(),
   });
 }

@@ -1,6 +1,5 @@
 import type {
   Booking,
-  BookingStatus,
   Business,
   BusinessSettingsInput,
   CreateBookingInput,
@@ -14,6 +13,7 @@ import type {
   StaffRole,
   TimeOff,
   TimeOffInput,
+  UpdateBookingInput,
 } from "@inti-reserve/shared";
 
 /**
@@ -83,7 +83,7 @@ export interface DataApi {
   }): Promise<StaffSlots[]>;
   createPanelBooking(input: CreateBookingInput): Promise<Booking>;
   rescheduleBooking(id: string, to: { staffId: string; startsAt: string }): Promise<Booking>;
-  updateBooking(id: string, patch: { status?: BookingStatus; depositPaid?: boolean }): Promise<Booking>;
+  updateBooking(id: string, patch: UpdateBookingInput): Promise<Booking>;
   getRebookSuggestions(windowDays?: number): Promise<RebookSuggestion[]>;
   listCustomers(): Promise<CustomerSummary[]>;
 
