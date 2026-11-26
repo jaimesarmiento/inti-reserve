@@ -12,6 +12,8 @@ import {
   addDays,
   computeSlots,
   createBookingSchema,
+  depositDueAt,
+  requiredDepositCents,
   daysBetween,
   localDateOf,
   rebookSuggestions,
@@ -44,14 +46,14 @@ import {
  * product without an account or database (the /demo route).
  */
 
-const STORAGE_KEY = "inti-reserve:demo:v5";
+const STORAGE_KEY = "inti-reserve:demo:v6";
 const latency = () => new Promise((r) => setTimeout(r, 120 + Math.random() * 180));
 
 function load(): DemoState {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (raw) {
     try {
-      return JSON.parse(raw) as DemoState;
+      return expireUnpaidDeposits(JSON.parse(raw) as DemoState);
     } catch {
       /* corrupted data: regenerate it */
     }
@@ -59,6 +61,20 @@ function load(): DemoState {
   const fresh = createDemoState();
   save(fresh);
   return fresh;
+}
+
+/** Same as the API: an unpaid deposit past its due time cancels the booking. */
+function expireUnpaidDeposits(state: DemoState): DemoState {
+  const now = Date.now();
+  let changed = false;
+  for (const b of state.bookings) {
+    if (b.status === "pending_deposit" && !b.depositPaid && b.depositDueAt && Date.parse(b.depositDueAt) < now) {
+      b.status = "cancelled";
+      changed = true;
+    }
+  }
+  if (changed) save(state);
+  return state;
 }
 
 function save(state: DemoState) {
@@ -123,7 +139,7 @@ function availability(
     }));
 }
 
-function insertBooking(state: DemoState, input: CreateBookingInput, opts: SlotOptions): Booking {
+function insertBooking(state: DemoState, input: CreateBookingInput, opts: SlotOptions, fromPanel = false): Booking {
   const data = createBookingSchema.parse(input);
   const { business } = state;
   const service = state.services.find((s) => s.id === data.serviceId);
@@ -146,6 +162,19 @@ function insertBooking(state: DemoState, input: CreateBookingInput, opts: SlotOp
     state.customers.push(customer);
   }
 
+  const history = state.bookings.filter((b) => b.customerId === customer.id);
+  const depositCents = requiredDepositCents({
+    policy: business.depositPolicy,
+    serviceDepositCents: service.depositCents,
+    yapeNumber: business.yapeNumber,
+    history: {
+      completed: history.filter((b) => b.status === "completed").length,
+      noShows: history.filter((b) => b.status === "no_show").length,
+    },
+    waived: fromPanel && data.waiveDeposit === true,
+  });
+  const now = Date.now();
+
   const booking: Booking = {
     id: `bkg-${crypto.randomUUID()}`,
     businessId: business.id,
@@ -154,11 +183,12 @@ function insertBooking(state: DemoState, input: CreateBookingInput, opts: SlotOp
     customerId: customer.id,
     startsAt: new Date(start).toISOString(),
     endsAt: new Date(start + service.durationMin * 60_000).toISOString(),
-    status: service.depositCents > 0 ? "pending_deposit" : "confirmed",
+    status: depositCents > 0 ? "pending_deposit" : "confirmed",
     priceCents: service.priceCents,
-    depositCents: service.depositCents,
+    depositCents,
     depositPaid: false,
-    createdAt: new Date().toISOString(),
+    depositDueAt: depositCents > 0 ? new Date(depositDueAt(now, start, business.depositHoldMin)).toISOString() : null,
+    createdAt: new Date(now).toISOString(),
     notes: data.notes,
   };
   state.bookings.push(booking);
@@ -263,7 +293,7 @@ export const demoApi: DataApi = {
   /** Booking recorded by the business (phone call, walk-in): no minimum notice. */
   async createPanelBooking(input: CreateBookingInput): Promise<Booking> {
     await latency();
-    return insertBooking(load(), input, { ignoreNotice: true });
+    return insertBooking(load(), input, { ignoreNotice: true }, true);
   },
 
   async rescheduleBooking(id: string, to: { staffId: string; startsAt: string }): Promise<Booking> {

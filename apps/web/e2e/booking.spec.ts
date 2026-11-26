@@ -68,6 +68,34 @@ test.describe("Public booking page", () => {
     await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", /^https:\/\/wa\.me\/51/);
   });
 
+  test("the demo asks deposits only from new customers, and says until when", async ({ page }) => {
+    await chooseServiceAndStaff(page, /Corte \+ barba/, /Cualquier profesional/);
+    await pickFirstSlot(page);
+    await expect(page.getByText(/Si es tu primera visita, este servicio pide un adelanto/)).toBeVisible();
+    await fillDetailsAndConfirm(page, "Cliente Nuevo", "987 444 555");
+
+    await expect(page.getByRole("heading", { name: "¡Casi listo!" })).toBeVisible();
+    await expect(page.getByText(/Envíalo antes de las .+; si no, el horario se libera/)).toBeVisible();
+    await expectAccessible(page, "confirmation with a deposit due");
+  });
+
+  test("a returning customer without no-shows books without a deposit", async ({ page }) => {
+    await chooseServiceAndStaff(page, /Corte \+ barba/, /Cualquier profesional/);
+    await pickFirstSlot(page);
+    // Luis Quispe has come before and never missed a booking.
+    await fillDetailsAndConfirm(page, "Luis Quispe", "987 654 300");
+    await expect(page.getByRole("heading", { name: "¡Reserva confirmada!" })).toBeVisible();
+    await expect(page.getByText(/Paga el adelanto/)).toHaveCount(0);
+  });
+
+  test("a customer who missed a booking pays the deposit again", async ({ page }) => {
+    await chooseServiceAndStaff(page, /Corte \+ barba/, /Cualquier profesional/);
+    await pickFirstSlot(page);
+    // Renzo Huamán missed a booking last week.
+    await fillDetailsAndConfirm(page, "Renzo Huamán", "987 654 321");
+    await expect(page.getByRole("heading", { name: "¡Casi listo!" })).toBeVisible();
+  });
+
   test("a booked slot is no longer offered", async ({ page }) => {
     await chooseServiceAndStaff(page, /Corte clásico/, /Diego/);
     const taken = await pickFirstSlot(page);

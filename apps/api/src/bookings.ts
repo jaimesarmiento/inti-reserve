@@ -1,5 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
-import { localDateOf, type Booking, type BookingStatus, type CreateBookingData } from "@inti-reserve/shared";
+import {
+  depositDueAt,
+  localDateOf,
+  requiredDepositCents,
+  type Booking,
+  type BookingStatus,
+  type CreateBookingData,
+} from "@inti-reserve/shared";
 import { staffSlotsForDay } from "./availability";
 import { EXCLUSION_VIOLATION, pgErrorCode, type Tx } from "./db/client";
 import { bookings, customers, services, staff, staffServices } from "./db/schema";
@@ -29,6 +36,7 @@ export function toBooking(row: BookingRow): Booking {
     createdAt: row.createdAt.toISOString(),
     notes: row.notes ?? undefined,
     reminderSentAt: row.reminderSentAt?.toISOString() ?? null,
+    depositDueAt: row.depositDueAt?.toISOString() ?? null,
   };
 }
 
@@ -101,7 +109,24 @@ export async function createBooking(
     })
     .returning({ id: customers.id });
 
-  const status: BookingStatus = service.depositCents > 0 ? "pending_deposit" : "confirmed";
+  // Who pays the deposit depends on the business policy and the customer's history here.
+  const [history] = await tx
+    .select({
+      completed: sql<number>`count(*) filter (where ${bookings.status} = 'completed')::int`,
+      noShows: sql<number>`count(*) filter (where ${bookings.status} = 'no_show')::int`,
+    })
+    .from(bookings)
+    .where(eq(bookings.customerId, customer!.id));
+  const depositCents = requiredDepositCents({
+    policy: business.depositPolicy,
+    serviceDepositCents: service.depositCents,
+    yapeNumber: business.yapeNumber,
+    history: history ?? { completed: 0, noShows: 0 },
+    // Only the panel may skip it; the public page cannot.
+    waived: fromPanel && input.waiveDeposit === true,
+  });
+  const status: BookingStatus = depositCents > 0 ? "pending_deposit" : "confirmed";
+  const now = Date.now();
   const [row] = await tx
     .insert(bookings)
     .values({
@@ -113,7 +138,8 @@ export async function createBooking(
       endsAt: new Date(startsAt.getTime() + service.durationMin * 60_000),
       status,
       priceCents: service.priceCents,
-      depositCents: service.depositCents,
+      depositCents,
+      depositDueAt: depositCents > 0 ? new Date(depositDueAt(now, startsAt.getTime(), business.depositHoldMin)) : null,
       notes: input.notes,
     })
     .returning();

@@ -62,6 +62,8 @@ export const createBookingSchema = z.object({
     marketingConsent: z.boolean().default(false),
   }),
   notes: z.string().trim().max(300).optional(),
+  /** Panel only: skip the deposit for a trusted customer. Ignored on the public page. */
+  waiveDeposit: z.boolean().optional(),
 });
 export type CreateBookingInput = z.input<typeof createBookingSchema>;
 export type CreateBookingData = z.output<typeof createBookingSchema>;

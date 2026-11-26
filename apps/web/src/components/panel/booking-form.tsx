@@ -44,6 +44,7 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [consent, setConsent] = useState(false);
+  const [waiveDeposit, setWaiveDeposit] = useState(false);
   const [serviceId, setServiceId] = useState(editing?.serviceId ?? state?.services[0]?.id ?? "");
   const [pickedStaffId, setStaffId] = useState(
     editing?.staffId ?? (intent.kind === "new" ? intent.staffId : undefined) ?? "",
@@ -98,6 +99,7 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
             staffId,
             startsAt,
             customer: { name, phone, marketingConsent: consent },
+            waiveDeposit,
           }),
     onSuccess: () => {
       void qc.invalidateQueries();
@@ -235,12 +237,29 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
         </label>
       )}
 
-      {service && service.depositCents > 0 && !editing && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
-          Requiere adelanto de {formatPEN(service.depositCents)}. La cita quedará en «Espera adelanto» hasta que lo
-          marques como recibido.
-        </p>
-      )}
+      {service &&
+        service.depositCents > 0 &&
+        !editing &&
+        state?.business.yapeNumber &&
+        state.business.depositPolicy !== "never" && (
+          <div className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
+            <p>
+              {state.business.depositPolicy === "always"
+                ? `Requiere adelanto de ${formatPEN(service.depositCents)}.`
+                : `Pide adelanto de ${formatPEN(service.depositCents)} si el cliente es nuevo o faltó antes.`}{" "}
+              La cita quedará en «Espera adelanto» hasta que lo marques como recibido.
+            </p>
+            <label className="flex items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={waiveDeposit}
+                onChange={(e) => setWaiveDeposit(e.target.checked)}
+                className="size-4 accent-[var(--primary)]"
+              />
+              Sin adelanto: es un cliente de confianza
+            </label>
+          </div>
+        )}
 
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 

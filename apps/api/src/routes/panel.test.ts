@@ -48,6 +48,19 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       weeklyHours: { ...closedWeek, 2: [{ start: "10:00", end: "14:00" }] },
     });
     expect(saved.status).toBe(200);
+
+    // A Yape number is needed to ask for deposits.
+    const settings = await owner.json("PATCH", "/api/panel/business", {
+      name: "Salón de Prueba",
+      slug,
+      yapeNumber: "987000111",
+      minNoticeMin: 60,
+      maxAdvanceDays: 30,
+      slotStepMin: 15,
+      depositPolicy: "always",
+      depositHoldMin: 120,
+    });
+    expect(settings.status).toBe(200);
   });
 
   afterAll(async () => {

@@ -51,6 +51,8 @@ publicRoutes.get("/:slug", async (c) => {
     maxAdvanceDays,
     slotStepMin,
     yapeNumber,
+    depositPolicy,
+    depositHoldMin,
   } = business;
   return c.json({
     business: {
@@ -65,6 +67,8 @@ publicRoutes.get("/:slug", async (c) => {
       maxAdvanceDays,
       slotStepMin,
       yapeNumber,
+      depositPolicy,
+      depositHoldMin,
     },
     ...data,
   });

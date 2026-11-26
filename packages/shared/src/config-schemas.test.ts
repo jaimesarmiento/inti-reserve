@@ -61,8 +61,18 @@ describe("timeOffInputSchema", () => {
 });
 
 describe("businessSettingsSchema", () => {
-  const base = { name: "Barbería Inti", slug: "barberia-inti", minNoticeMin: 60, maxAdvanceDays: 30, slotStepMin: 15 };
+  const base = {
+    name: "Barbería Inti",
+    slug: "barberia-inti",
+    minNoticeMin: 60,
+    maxAdvanceDays: 30,
+    slotStepMin: 15,
+    depositPolicy: "always" as const,
+    depositHoldMin: 120,
+  };
   it("normalizes the Yape number and rejects unsupported slot steps", () => {
+    expect(businessSettingsSchema.safeParse({ ...base, depositHoldMin: 45 }).success).toBe(false);
+    expect(businessSettingsSchema.safeParse({ ...base, depositPolicy: "sometimes" }).success).toBe(false);
     expect(businessSettingsSchema.parse({ ...base, yapeNumber: "987 000 111" }).yapeNumber).toBe("987000111");
     expect(businessSettingsSchema.safeParse({ ...base, slotStepMin: 7 }).success).toBe(false);
     expect(businessSettingsSchema.safeParse({ ...base, slug: "Barbería Inti" }).success).toBe(false);

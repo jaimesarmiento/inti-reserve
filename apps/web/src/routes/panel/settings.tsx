@@ -1,6 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { SLOT_STEPS, businessSettingsSchema, type Business } from "@inti-reserve/shared";
-import { Check, Copy, ExternalLink, Link2, Store, Timer } from "lucide-react";
+import {
+  DEPOSIT_HOLD_OPTIONS,
+  SLOT_STEPS,
+  businessSettingsSchema,
+  type Business,
+  type DepositPolicy,
+} from "@inti-reserve/shared";
+import { Check, Copy, ExternalLink, Link2, Store, Timer, Wallet } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useCanManage, usePanelData } from "@/components/panel/panel-context";
 import { PageHeader, ReadOnlyNote } from "@/components/panel/shell";
@@ -8,6 +14,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { ApiError, ConflictError, api } from "@/lib/api";
+
+const DEPOSIT_POLICY_OPTIONS: { value: DepositPolicy; label: string; hint: string }[] = [
+  {
+    value: "new_or_no_show",
+    label: "Solo a clientes nuevos o con ausencias (recomendado)",
+    hint: "Tus clientes de siempre reservan sin pagar nada antes.",
+  },
+  { value: "always", label: "A todos", hint: "Cada reserva en línea de esos servicios pide adelanto." },
+  { value: "never", label: "A nadie", hint: "Nadie paga adelanto, aunque el servicio lo tenga configurado." },
+];
+
+const holdLabel = (min: number) => (min < 60 ? `${min} minutos` : min === 60 ? "1 hora" : `${min / 60} horas`);
 
 const NOTICE_OPTIONS = [
   { value: 0, label: "Sin anticipación" },
@@ -36,6 +54,8 @@ function SettingsForm({ business }: { business: Business }) {
     minNoticeMin: business.minNoticeMin,
     maxAdvanceDays: String(business.maxAdvanceDays),
     slotStepMin: business.slotStepMin,
+    depositPolicy: business.depositPolicy,
+    depositHoldMin: business.depositHoldMin,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
@@ -72,6 +92,8 @@ function SettingsForm({ business }: { business: Business }) {
       minNoticeMin: form.minNoticeMin,
       maxAdvanceDays: Number(form.maxAdvanceDays),
       slotStepMin: form.slotStepMin,
+      depositPolicy: form.depositPolicy,
+      depositHoldMin: form.depositHoldMin,
     });
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
@@ -239,6 +261,61 @@ function SettingsForm({ business }: { business: Business }) {
             <p className="rounded-xl bg-soft px-3 py-2 text-xs text-muted">
               Desde el panel puedes agendar sin estas restricciones (llamadas y clientes sin cita).
             </p>
+          </Section>
+
+          <Section
+            icon={<Wallet />}
+            title="Adelantos"
+            subtitle="El monto se define en cada servicio; aquí decides a quién se le pide."
+          >
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">¿A quién pedir adelanto al reservar en línea?</legend>
+              <div className="space-y-2">
+                {DEPOSIT_POLICY_OPTIONS.map((o) => (
+                  <div
+                    key={o.value}
+                    className="flex items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-primary has-[:checked]:bg-soft"
+                  >
+                    <input
+                      type="radio"
+                      id={`deposit-policy-${o.value}`}
+                      name="depositPolicy"
+                      value={o.value}
+                      checked={form.depositPolicy === o.value}
+                      onChange={() => set("depositPolicy", o.value)}
+                      aria-describedby={`deposit-policy-${o.value}-hint`}
+                      className="mt-0.5 size-4 accent-[var(--primary)]"
+                    />
+                    <div className="flex-1">
+                      <label htmlFor={`deposit-policy-${o.value}`} className="block cursor-pointer text-sm font-medium">
+                        {o.label}
+                      </label>
+                      <p id={`deposit-policy-${o.value}-hint`} className="text-xs text-muted">
+                        {o.hint}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+            <Field
+              label="Tiempo para enviar el adelanto"
+              hint="Si no llega a tiempo, la reserva se cancela y el horario vuelve a estar disponible."
+              error={errors.depositHoldMin}
+            >
+              <Select value={form.depositHoldMin} onChange={(e) => set("depositHoldMin", Number(e.target.value))}>
+                {DEPOSIT_HOLD_OPTIONS.map((m) => (
+                  <option key={m} value={m}>
+                    {holdLabel(m)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {!form.yapeNumber.trim() && form.depositPolicy !== "never" && (
+              <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
+                Agrega tu número de Yape en «Datos del negocio»: sin él no se pide adelanto a nadie.
+              </p>
+            )}
           </Section>
 
           <Section icon={<Link2 />} title="Dirección del enlace" subtitle="La parte final de tu enlace de reservas.">

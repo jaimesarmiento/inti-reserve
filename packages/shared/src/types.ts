@@ -1,3 +1,5 @@
+import type { DepositPolicy } from "./deposits";
+
 /**
  * Domain model shared by the API and the frontend.
  * Instants are ISO 8601 strings in UTC.
@@ -34,6 +36,10 @@ export interface Business {
   /** Granularity of offered start times, in minutes. */
   slotStepMin: number;
   yapeNumber?: string;
+  /** Who pays a service's deposit when booking online. */
+  depositPolicy: DepositPolicy;
+  /** Minutes to send the deposit before the slot is released. */
+  depositHoldMin: number;
 }
 
 export interface Service {
@@ -101,6 +107,8 @@ export interface Booking {
   notes?: string;
   /** When the customer was reminded of this booking; null if not yet (or since the last reschedule). */
   reminderSentAt?: string | null;
+  /** Unpaid deposits past this instant are cancelled and the slot released. */
+  depositDueAt?: string | null;
 }
 
 export interface Interval {
