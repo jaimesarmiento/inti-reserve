@@ -17,7 +17,6 @@ import {
   rebookSuggestions,
   zonedToUtc,
   type Booking,
-  type BookingStatus,
   type Business,
   type CreateBookingInput,
   type RebookSuggestion,
@@ -25,6 +24,7 @@ import {
   type StaffMember,
   type PendingInvitation,
   INVITATION_TTL_DAYS,
+  type UpdateBookingInput,
 } from "@inti-reserve/shared";
 import { createDemoState, type DemoState } from "../mock-data";
 import {
@@ -285,11 +285,13 @@ export const demoApi: DataApi = {
     booking.staffId = staff.id;
     booking.startsAt = new Date(start).toISOString();
     booking.endsAt = new Date(start + service.durationMin * 60_000).toISOString();
+    // A reminder with the old time no longer counts.
+    booking.reminderSentAt = null;
     save(state);
     return booking;
   },
 
-  async updateBooking(id: string, patch: { status?: BookingStatus; depositPaid?: boolean }): Promise<Booking> {
+  async updateBooking(id: string, patch: UpdateBookingInput): Promise<Booking> {
     await latency();
     const state = load();
     const booking = state.bookings.find((b) => b.id === id);
@@ -299,6 +301,7 @@ export const demoApi: DataApi = {
       if (patch.depositPaid && booking.status === "pending_deposit") booking.status = "confirmed";
     }
     if (patch.status) booking.status = patch.status;
+    if (patch.reminded !== undefined) booking.reminderSentAt = patch.reminded ? new Date().toISOString() : null;
     save(state);
     return booking;
   },

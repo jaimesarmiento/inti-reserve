@@ -28,6 +28,7 @@ export function toBooking(row: BookingRow): Booking {
     depositPaid: row.depositPaid,
     createdAt: row.createdAt.toISOString(),
     notes: row.notes ?? undefined,
+    reminderSentAt: row.reminderSentAt?.toISOString() ?? null,
   };
 }
 
@@ -153,6 +154,8 @@ export async function rescheduleBooking(
       staffId: to.staffId,
       startsAt,
       endsAt: new Date(startsAt.getTime() + durationMin * 60_000),
+      // A reminder with the old time no longer counts.
+      reminderSentAt: null,
       updatedAt: new Date(),
     })
     .where(eq(bookings.id, id))

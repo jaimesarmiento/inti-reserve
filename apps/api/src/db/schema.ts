@@ -194,6 +194,8 @@ export const bookings = pgTable(
     depositCents: integer("deposit_cents").notNull().default(0),
     depositPaid: boolean("deposit_paid").notNull().default(false),
     notes: text("notes"),
+    /** When someone on the team sent the customer a reminder (manually, by WhatsApp). Cleared on reschedule. */
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

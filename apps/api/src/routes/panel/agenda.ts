@@ -109,6 +109,7 @@ export const agendaRoutes = new Hono<PanelEnv>()
         if (patch.depositPaid && current.status === "pending_deposit" && !patch.status) next.status = "confirmed";
       }
       if (patch.status) next.status = patch.status;
+      if (patch.reminded !== undefined) next.reminderSentAt = patch.reminded ? new Date() : null;
 
       const [row] = await tx.update(bookings).set(next).where(eq(bookings.id, id)).returning();
       return { status: 200 as const, booking: toBooking(row!) };

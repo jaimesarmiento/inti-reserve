@@ -1,0 +1,43 @@
+import { formatPEN } from "@inti-reserve/shared";
+import { formatDateLong, formatTime } from "./utils";
+
+export type ReminderDay = "today" | "tomorrow";
+
+export interface ReminderInput {
+  customerName: string;
+  businessName: string;
+  address?: string;
+  serviceName: string;
+  staffName?: string;
+  /** Local date of the booking (YYYY-MM-DD). */
+  date: string;
+  startsAt: string;
+  timeZone: string;
+  day: ReminderDay;
+  /** Deposit still to be paid, if any. */
+  pendingDepositCents?: number;
+  yapeNumber?: string;
+}
+
+/**
+ * WhatsApp reminder text for a booking (user-facing, so in Spanish). It names
+ * the day explicitly besides "hoy"/"mañana", so it stays clear if read late.
+ */
+export function reminderMessage(input: ReminderInput): string {
+  const firstName = input.customerName.trim().split(/\s+/)[0] ?? "";
+  // "mañana miércoles 25 de noviembre"
+  const date = formatDateLong(input.date, input.timeZone).toLowerCase().replace(",", "");
+  const when = `${input.day === "today" ? "hoy" : "mañana"} ${date}`;
+  const withWhom = input.staffName ? ` con ${input.staffName}` : "";
+  const where = input.address ? ` (${input.address})` : "";
+
+  const lines = [
+    `¡Hola ${firstName}! Te recordamos tu cita de ${input.serviceName} ${when}, a las ${formatTime(input.startsAt, input.timeZone)}${withWhom} en ${input.businessName}${where}.`,
+  ];
+  if (input.pendingDepositCents) {
+    const yape = input.yapeNumber ? ` por Yape al ${input.yapeNumber}` : "";
+    lines.push(`Para confirmarla falta tu adelanto de ${formatPEN(input.pendingDepositCents)}${yape}.`);
+  }
+  lines.push("Si no puedes venir, respóndenos por aquí para darle el horario a otra persona. ¡Te esperamos!");
+  return lines.join("\n\n");
+}

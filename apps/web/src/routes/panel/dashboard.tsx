@@ -19,6 +19,7 @@ import {
   usePanelData,
   useUpdateBooking,
 } from "@/components/panel/panel-context";
+import { RemindersCard } from "@/components/panel/reminders-card";
 import { PageHeader } from "@/components/panel/shell";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/badge";
@@ -259,6 +260,8 @@ export function DashboardPage() {
           )}
         </Card>
       </div>
+
+      <RemindersCard state={state} bookings={bookings} today={today} />
 
       <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
         <Card className="p-5 sm:p-6">

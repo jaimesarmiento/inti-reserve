@@ -72,13 +72,17 @@ export const availabilityQuerySchema = z.object({
   date: localDateSchema,
 });
 
-/** Booking changes from the panel (completed, no-show, cancelled, deposit received). */
+/** Booking changes from the panel (completed, no-show, cancelled, deposit received, reminder sent). */
 export const updateBookingSchema = z
   .object({
     status: z.enum(BOOKING_STATUSES).optional(),
     depositPaid: z.boolean().optional(),
+    reminded: z.boolean().optional(),
   })
-  .refine((v) => v.status !== undefined || v.depositPaid !== undefined, "Indica qué cambiar");
+  .refine(
+    (v) => v.status !== undefined || v.depositPaid !== undefined || v.reminded !== undefined,
+    "Indica qué cambiar",
+  );
 export type UpdateBookingInput = z.infer<typeof updateBookingSchema>;
 
 export const rescheduleSchema = z.object({

@@ -43,6 +43,13 @@
       "when": 1795635571540,
       "tag": "0005_team_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795712440274,
+      "tag": "0006_booking_reminders",
+      "breakpoints": true
     }
   ]
 }

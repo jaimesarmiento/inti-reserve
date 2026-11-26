@@ -99,6 +99,8 @@ export interface Booking {
   depositPaid: boolean;
   createdAt: string;
   notes?: string;
+  /** When the customer was reminded of this booking; null if not yet (or since the last reschedule). */
+  reminderSentAt?: string | null;
 }
 
 export interface Interval {
