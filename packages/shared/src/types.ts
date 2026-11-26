@@ -84,8 +84,8 @@ export interface TimeOff {
 export interface Customer {
   id: string;
   name: string;
-  /** E.164, e.g. "+51987654321". */
-  phone: string;
+  /** E.164, e.g. "+51987654321". Missing only for the anonymous walk-in customer. */
+  phone?: string;
   /** Agreed to receive reminders and rebooking suggestions. */
   marketingConsent: boolean;
   notes?: string;
@@ -109,6 +109,8 @@ export interface Booking {
   reminderSentAt?: string | null;
   /** Unpaid deposits past this instant are cancelled and the slot released. */
   depositDueAt?: string | null;
+  /** Recorded with "Atender ahora": the customer came in without a booking. */
+  walkIn?: boolean;
 }
 
 export interface Interval {

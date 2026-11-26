@@ -98,3 +98,25 @@ test.describe("Home: WhatsApp reminders", () => {
     await expect(card.getByRole("tab", { name: "Hoy" })).toHaveAttribute("aria-selected", "true");
   });
 });
+
+test.describe("Walk-ins: Atender ahora", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`registers a customer without a booking from the home screen (${scheme} mode)`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/panel");
+      await page.getByRole("button", { name: "Atender ahora" }).click();
+
+      const dialog = page.getByRole("dialog", { name: "Atender ahora" });
+      await expect(dialog.getByRole("radio", { name: /Carlos/ })).toBeChecked();
+      await expectAccessible(page, `walk-in dialog in ${scheme} mode`);
+
+      await dialog.getByLabel(/^Nombre/).fill("Señor de la gorra");
+      await dialog.getByRole("button", { name: "Registrar y atender" }).click();
+      await expect(dialog).toBeHidden();
+
+      // It shows up among today's bookings, as the anonymous walk-in customer.
+      await page.getByRole("button", { name: /Cliente de paso/ }).click();
+      await expect(page.getByText("Llegó sin cita")).toBeVisible();
+    });
+  }
+});

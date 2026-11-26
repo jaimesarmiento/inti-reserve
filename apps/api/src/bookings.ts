@@ -1,13 +1,17 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
+  ANONYMOUS_CUSTOMER_NAME,
+  BLOCKING_STATUSES,
   depositDueAt,
   localDateOf,
   requiredDepositCents,
   type Booking,
   type BookingStatus,
   type CreateBookingData,
+  type WalkInData,
 } from "@inti-reserve/shared";
 import { staffSlotsForDay } from "./availability";
+import { expireUnpaidDeposits } from "./deposits";
 import { EXCLUSION_VIOLATION, pgErrorCode, type Tx } from "./db/client";
 import { bookings, customers, services, staff, staffServices } from "./db/schema";
 import type { BusinessRow } from "./middleware/session";
@@ -37,6 +41,7 @@ export function toBooking(row: BookingRow): Booking {
     notes: row.notes ?? undefined,
     reminderSentAt: row.reminderSentAt?.toISOString() ?? null,
     depositDueAt: row.depositDueAt?.toISOString() ?? null,
+    walkIn: row.walkIn,
   };
 }
 
@@ -191,3 +196,97 @@ export async function rescheduleBooking(
 
 /** Is the error the exclusion constraint (another booking took the slot at the same time)? */
 export const isOverlapError = (err: unknown) => pgErrorCode(err) === EXCLUSION_VIOLATION;
+
+/**
+ * "Atender ahora": records a customer who came in without a booking and is
+ * being served right now. It starts now, is already attended (completed), and
+ * blocks the staff member's time so nobody books it online. Without a phone,
+ * the visit goes to the business's anonymous customer and the name, if any,
+ * stays as a note.
+ */
+export async function createWalkIn(tx: Tx, business: BusinessRow, input: WalkInData): Promise<BookingOutcome> {
+  const [service] = await tx.select().from(services).where(eq(services.id, input.serviceId));
+  if (!service) return { kind: "not_found", message: "Servicio no encontrado" };
+  if ((await staffForService(tx, service.id, input.staffId)).length === 0) {
+    return { kind: "not_found", message: "El profesional no realiza este servicio" };
+  }
+
+  // Overdue unpaid deposits must not block the chair.
+  await expireUnpaidDeposits(tx);
+  const startsAt = new Date(Math.floor(Date.now() / 60_000) * 60_000);
+  const endsAt = new Date(startsAt.getTime() + service.durationMin * 60_000);
+  const [busy] = await tx
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.staffId, input.staffId),
+        inArray(bookings.status, [...BLOCKING_STATUSES]),
+        lt(bookings.startsAt, endsAt),
+        gt(bookings.endsAt, startsAt),
+      ),
+    )
+    .limit(1);
+  if (busy) return { kind: "unavailable", message: "Ese profesional tiene otra cita en ese horario." };
+
+  const customerId = input.phone
+    ? await upsertWalkInCustomer(tx, business.id, input.phone, input.name, input.marketingConsent)
+    : await anonymousCustomer(tx, business.id);
+
+  const [row] = await tx
+    .insert(bookings)
+    .values({
+      businessId: business.id,
+      staffId: input.staffId,
+      serviceId: service.id,
+      customerId,
+      startsAt,
+      endsAt,
+      status: "completed",
+      priceCents: service.priceCents,
+      depositCents: 0,
+      walkIn: true,
+      notes: input.phone ? undefined : input.name || undefined,
+    })
+    .returning();
+  return { kind: "created", booking: toBooking(row!) };
+}
+
+/** A walk-in with a phone: new customer, or the existing one (consent is never revoked here). */
+async function upsertWalkInCustomer(tx: Tx, businessId: string, phone: string, name?: string, consent = false) {
+  const [row] = await tx
+    .insert(customers)
+    .values({
+      businessId,
+      phone,
+      name: name || "Cliente",
+      marketingConsent: consent,
+      consentAt: consent ? new Date() : null,
+    })
+    .onConflictDoUpdate({
+      target: [customers.businessId, customers.phone],
+      set: {
+        // Keep the known name unless a new one was typed.
+        name: name ? sql`excluded.name` : sql`${customers.name}`,
+        marketingConsent: sql`${customers.marketingConsent} or excluded.marketing_consent`,
+        consentAt: sql`coalesce(${customers.consentAt}, excluded.consent_at)`,
+      },
+    })
+    .returning({ id: customers.id });
+  return row!.id;
+}
+
+/** The business's single anonymous customer, created on first use. */
+async function anonymousCustomer(tx: Tx, businessId: string) {
+  const find = () =>
+    tx
+      .select({ id: customers.id })
+      .from(customers)
+      .where(and(eq(customers.businessId, businessId), isNull(customers.phone)));
+  const [existing] = await find();
+  if (existing) return existing.id;
+  // The partial unique index makes a concurrent insert a no-op.
+  await tx.insert(customers).values({ businessId, name: ANONYMOUS_CUSTOMER_NAME, phone: null }).onConflictDoNothing();
+  const [created] = await find();
+  return created!.id;
+}

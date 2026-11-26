@@ -90,7 +90,7 @@ export function RemindersCard({ state, bookings, today }: { state: PanelState; b
                   </p>
                 </div>
 
-                {!customer?.marketingConsent ? (
+                {!customer?.marketingConsent || !customer.phone ? (
                   <span className="text-xs text-muted">No aceptó recordatorios</span>
                 ) : b.reminderSentAt ? (
                   <div className="flex items-center gap-1">

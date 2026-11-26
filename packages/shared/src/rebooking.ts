@@ -48,7 +48,8 @@ export function rebookSuggestions(
 
   const result: RebookSuggestion[] = [];
   for (const customer of customers) {
-    if (!customer.marketingConsent || hasUpcoming.has(customer.id)) continue;
+    // Without consent or a phone (anonymous walk-ins) there is nobody to invite.
+    if (!customer.marketingConsent || !customer.phone || hasUpcoming.has(customer.id)) continue;
     const last = lastCompleted.get(customer.id);
     if (!last) continue;
     const service = serviceById.get(last.serviceId);

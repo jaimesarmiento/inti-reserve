@@ -11,7 +11,7 @@ import {
   zonedToUtc,
   type Booking,
 } from "@inti-reserve/shared";
-import { ArrowUpRight, CalendarCheck, Check, ExternalLink, Plus, Repeat, UserX, Wallet, X } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, Check, ExternalLink, Plus, Repeat, UserX, Wallet, X, Zap } from "lucide-react";
 import {
   useAccount,
   useLookups,
@@ -61,7 +61,7 @@ function occupancy(state: PanelState, bookings: Booking[], date: string) {
 export function DashboardPage() {
   const { data: state } = usePanelData();
   const lookups = useLookups(state);
-  const { openNewBooking, openDetails } = usePanelActions();
+  const { openNewBooking, openDetails, openWalkIn } = usePanelActions();
   const update = useUpdateBooking();
   const { data: account } = useAccount();
   const tz = state?.business.timeZone ?? "America/Lima";
@@ -118,6 +118,9 @@ export function DashboardPage() {
             >
               <ExternalLink /> Página de reservas
             </Link>
+            <Button variant="outline" onClick={openWalkIn}>
+              <Zap /> Atender ahora
+            </Button>
             <Button onClick={() => openNewBooking({ date: today })}>
               <Plus /> Nueva cita
             </Button>
