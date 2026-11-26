@@ -14,7 +14,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { BOOKING_STATUSES, STAFF_ROLES } from "@inti-reserve/shared";
+import { BOOKING_STATUSES, DEFAULT_DEPOSIT_HOLD_MIN, DEPOSIT_POLICIES, STAFF_ROLES } from "@inti-reserve/shared";
 import { user } from "./auth-schema";
 
 export * from "./auth-schema";
@@ -41,6 +41,7 @@ const businessId = () =>
 
 export const bookingStatus = pgEnum("booking_status", BOOKING_STATUSES);
 export const staffRole = pgEnum("staff_role", STAFF_ROLES);
+export const depositPolicy = pgEnum("deposit_policy", DEPOSIT_POLICIES);
 
 export const businesses = pgTable("businesses", {
   id: id(),
@@ -54,6 +55,8 @@ export const businesses = pgTable("businesses", {
   maxAdvanceDays: integer("max_advance_days").notNull().default(30),
   slotStepMin: integer("slot_step_min").notNull().default(15),
   yapeNumber: text("yape_number"),
+  depositPolicy: depositPolicy("deposit_policy").notNull().default("always"),
+  depositHoldMin: integer("deposit_hold_min").notNull().default(DEFAULT_DEPOSIT_HOLD_MIN),
   createdAt: createdAt(),
 });
 
@@ -196,6 +199,8 @@ export const bookings = pgTable(
     notes: text("notes"),
     /** When someone on the team sent the customer a reminder (manually, by WhatsApp). Cleared on reschedule. */
     reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    /** An unpaid deposit past this instant cancels the booking (see expireUnpaidDeposits). */
+    depositDueAt: timestamp("deposit_due_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
