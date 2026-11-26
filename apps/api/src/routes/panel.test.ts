@@ -138,6 +138,19 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       expect(res.status).toBe(409);
     });
 
+    it("records when the reminder was sent, and can undo it", async () => {
+      const path = `/api/panel/bookings/${booking.id}`;
+      const sent = await owner.json<{ booking: Booking }>("PATCH", path, { reminded: true });
+      expect(sent.status).toBe(200);
+      expect(Date.now() - Date.parse(sent.body.booking.reminderSentAt!)).toBeLessThan(60_000);
+
+      const undone = await owner.json<{ booking: Booking }>("PATCH", path, { reminded: false });
+      expect(undone.body.booking.reminderSentAt).toBeNull();
+
+      // Reminded again: the reschedule below must clear it.
+      await owner.json("PATCH", path, { reminded: true });
+    });
+
     it("reschedules to a free slot and frees the previous one", async () => {
       const moved = await owner.json<{ booking: Booking }>("POST", `/api/panel/bookings/${booking.id}/reschedule`, {
         staffId: ownerStaffId,
@@ -145,6 +158,8 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       });
       expect(moved.status).toBe(200);
       expect(moved.body.booking.startsAt).toBe(at(tuesday, "12:00"));
+      // A reminder with the old time no longer counts.
+      expect(moved.body.booking.reminderSentAt).toBeNull();
 
       const av = await owner.json<{ staff: { slots: string[] }[] }>(
         "GET",
@@ -218,6 +233,7 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       expect((await staffUser.json("PATCH", `/api/panel/bookings/${foreign.id}`, { status: "cancelled" })).status).toBe(
         403,
       );
+      expect((await staffUser.json("PATCH", `/api/panel/bookings/${foreign.id}`, { reminded: true })).status).toBe(403);
     });
 
     it("a business cannot be left without an owner", async () => {
