@@ -24,7 +24,9 @@ export const RESERVED_SLUGS = [
   "entrar",
   "inti",
   "invitacion",
+  "nueva-clave",
   "panel",
+  "recuperar",
   "registro",
   "salir",
 ] as const;
