@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { peruMobileSchema, slugSchema } from "./schemas";
+import { DEPOSIT_HOLD_OPTIONS, DEPOSIT_POLICIES } from "./deposits";
 import { parseHHMM } from "./time";
 import { STAFF_ROLES, type StaffRole } from "./types";
 
@@ -108,6 +109,10 @@ export const businessSettingsSchema = z.object({
     .max(7 * 24 * 60),
   maxAdvanceDays: z.number().int().min(1, "Mínimo 1 día").max(180, "Máximo 180 días"),
   slotStepMin: z.number().refine((n) => (SLOT_STEPS as readonly number[]).includes(n), "Intervalo no permitido"),
+  depositPolicy: z.enum(DEPOSIT_POLICIES),
+  depositHoldMin: z
+    .number()
+    .refine((n) => (DEPOSIT_HOLD_OPTIONS as readonly number[]).includes(n), "Plazo no permitido"),
 });
 export type BusinessSettingsInput = z.input<typeof businessSettingsSchema>;
 
