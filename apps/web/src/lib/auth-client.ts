@@ -21,6 +21,10 @@ export function authErrorMessage(error: { code?: string; message?: string; statu
       return "La contraseña debe tener al menos 8 caracteres.";
     case "INVALID_EMAIL":
       return "Ese correo no es válido.";
+    case "PASSWORD_TOO_LONG":
+      return "La contraseña no puede tener más de 128 caracteres.";
+    case "INVALID_TOKEN":
+      return "El enlace venció o ya se usó. Pide uno nuevo.";
   }
   if (error?.status === 429) return "Demasiados intentos. Espera un minuto e inténtalo de nuevo.";
   return "No pudimos completar la acción. Inténtalo de nuevo.";

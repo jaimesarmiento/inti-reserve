@@ -41,7 +41,12 @@ export default defineConfig({
             reuseExistingServer: !CI,
             timeout: 60_000,
             // The API must trust the tests' origin (besides the development one).
-            env: { PORT: "3000", WEB_ORIGIN: `http://localhost:${PORT},http://localhost:5173` },
+            // Emails stay in memory so the tests can open their links.
+            env: {
+              PORT: "3000",
+              WEB_ORIGIN: `http://localhost:${PORT},http://localhost:5173`,
+              MAIL_TRANSPORT: "memory",
+            },
           },
         ]
       : []),

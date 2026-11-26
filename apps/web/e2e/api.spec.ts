@@ -148,3 +148,40 @@ test("the owner invites a professional, who joins from the link with read-only a
   await page.reload();
   await expect(pablo.getByText("Con acceso al panel")).toBeVisible();
 });
+
+test("the owner resets a forgotten password from the emailed link", async ({ page, request, isMobile }) => {
+  test.skip(isMobile, "The full flow is tested on desktop.");
+
+  await page.goto("/entrar");
+  await page.getByRole("link", { name: "¿Olvidaste tu contraseña?" }).click();
+  await page.getByLabel("Correo").fill(email);
+  await page.getByRole("button", { name: "Enviar enlace" }).click();
+  await expect(page.getByRole("heading", { name: "Revisa tu correo", level: 1 })).toBeVisible();
+
+  // The API keeps emails in memory during the e2e tests (MAIL_TRANSPORT=memory).
+  const sent = await request.get(`http://localhost:3000/api/dev/emails/latest?to=${encodeURIComponent(email)}`);
+  expect(sent.ok()).toBe(true);
+  const link = /https?:\/\/\S+\/nueva-clave#token=\S+/.exec((await sent.json()).text)?.[0];
+  expect(link).toBeDefined();
+
+  await page.goto(link!);
+  await page.getByLabel("Nueva contraseña").fill("clave-e2e-nueva-789");
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
+  await expect(page.getByRole("heading", { name: "Contraseña actualizada", level: 1 })).toBeVisible();
+
+  // The old password no longer works; the new one does.
+  await page.getByRole("link", { name: "Entrar" }).click();
+  await page.getByLabel("Correo").fill(email);
+  await page.getByLabel("Contraseña", { exact: true }).fill("clave-e2e-segura-123");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Correo o contraseña incorrectos.");
+  await page.getByLabel("Contraseña", { exact: true }).fill("clave-e2e-nueva-789");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Hola, Rosa", level: 1 })).toBeVisible();
+
+  // The link worked only once.
+  await page.goto(link!);
+  await page.getByLabel("Nueva contraseña").fill("otra-clave-000");
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
+  await expect(page.getByRole("heading", { name: "El enlace ya no sirve", level: 1 })).toBeVisible();
+});

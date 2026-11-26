@@ -9,6 +9,7 @@ import { invitationRoutes } from "./routes/invitations";
 import { panelRoutes } from "./routes/panel";
 import { publicRoutes } from "./routes/public";
 
+import { lastEmailTo, mailTransport } from "./lib/mailer";
 import { webOrigins } from "./lib/origins";
 
 export const app = new Hono();
@@ -25,6 +26,15 @@ app
   .route("/api/account", accountRoutes)
   .route("/api/invitations", invitationRoutes)
   .route("/api/panel", panelRoutes);
+
+// Only with the in-memory mail transport (tests and e2e), never in production:
+// lets the e2e tests open the links the API emailed.
+if (mailTransport === "memory" && process.env.NODE_ENV !== "production") {
+  app.get("/api/dev/emails/latest", (c) => {
+    const email = lastEmailTo(c.req.query("to") ?? "");
+    return email ? c.json(email) : c.json({ error: "No hay correos para esa dirección" }, 404);
+  });
+}
 
 app.notFound((c) => c.json({ error: "Ruta no encontrada" }, 404));
 
