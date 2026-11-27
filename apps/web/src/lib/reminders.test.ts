@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reminderMessage, type ReminderInput } from "./reminders";
+import { apologyMessage, reminderMessage, type ReminderInput } from "./reminders";
 
 const base: ReminderInput = {
   customerName: "Luis Quispe",
@@ -42,5 +42,27 @@ describe("reminderMessage with the customer's link", () => {
     const text = reminderMessage({ ...base, manageUrl: "https://inti.pe/cita/abc" });
     expect(text).toContain("Si no puedes venir, cámbiala o cancélala aquí: https://inti.pe/cita/abc");
     expect(text).not.toContain("respóndenos por aquí");
+  });
+});
+
+describe("apologyMessage", () => {
+  const input = {
+    customerName: "Luis Quispe",
+    businessName: "Barbería Inti",
+    date: "2026-11-25",
+    startsAt: "2026-11-25T20:00:00.000Z",
+    timeZone: "America/Lima",
+  };
+
+  it("apologizes for the specific booking and links to pick another time", () => {
+    const text = apologyMessage({ ...input, manageUrl: "https://inti.pe/cita/abc" });
+    expect(text).toMatch(
+      /^Hola Luis, te escribimos de Barbería Inti\. Lo sentimos: tuvimos un imprevisto y no podremos atenderte el miércoles 25 de noviembre a las 3:00 p\. m\./,
+    );
+    expect(text).toContain("Elige otro horario aquí: https://inti.pe/cita/abc");
+  });
+
+  it("asks to reply when there is no link", () => {
+    expect(apologyMessage(input)).toContain("Respóndenos y te ayudamos a elegir otro horario.");
   });
 });

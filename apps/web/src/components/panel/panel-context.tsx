@@ -7,6 +7,7 @@ import { isDemo } from "@/lib/mode";
 import { BookingDrawer } from "./booking-drawer";
 import { BookingForm, type BookingFormIntent } from "./booking-form";
 import { WalkInForm } from "./walk-in-form";
+import { BlockTimeForm, type BlockTimeIntent } from "./block-time-form";
 
 /** Business configuration data used by every panel screen. */
 export function usePanelData() {
@@ -61,6 +62,8 @@ interface PanelActions {
   openDetails: (booking: Booking) => void;
   /** "Atender ahora": a customer who walks in without a booking. */
   openWalkIn: () => void;
+  /** Quick block for an emergency (rest of today, a day or a few hours). */
+  openBlockTime: (prefill?: BlockTimeIntent) => void;
 }
 
 const Ctx = createContext<PanelActions | null>(null);
@@ -77,6 +80,7 @@ export function PanelProvider({ children }: { children: ReactNode }) {
   // The open booking is stored whole: it can come from any agenda range.
   const [details, setDetails] = useState<Booking | null>(null);
   const [walkIn, setWalkIn] = useState(false);
+  const [block, setBlock] = useState<BlockTimeIntent | null>(null);
 
   const actions = useMemo<PanelActions>(
     () => ({
@@ -87,6 +91,7 @@ export function PanelProvider({ children }: { children: ReactNode }) {
       },
       openDetails: setDetails,
       openWalkIn: () => setWalkIn(true),
+      openBlockTime: (prefill) => setBlock(prefill ?? {}),
     }),
     [],
   );
@@ -97,6 +102,7 @@ export function PanelProvider({ children }: { children: ReactNode }) {
       <BookingForm intent={form} onClose={() => setForm(null)} />
       <BookingDrawer booking={details} onChange={setDetails} onClose={() => setDetails(null)} />
       <WalkInForm open={walkIn} onClose={() => setWalkIn(false)} />
+      <BlockTimeForm intent={block} onClose={() => setBlock(null)} />
     </Ctx.Provider>
   );
 }

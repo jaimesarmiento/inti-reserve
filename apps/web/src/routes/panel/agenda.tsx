@@ -2,7 +2,17 @@ import { useNow } from "@/lib/use-now";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { addDays, localDateOf, localTimeOf, parseLocalDate, weekdayOf, type Booking } from "@inti-reserve/shared";
-import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, Columns3, List, Plus, Zap } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarOff,
+  CalendarRange,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  List,
+  Plus,
+  Zap,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EVENT_STYLE, TimeGrid, visibleHours, type GridColumn } from "@/components/agenda/time-grid";
 import { useLookups, usePanelActions, usePanelData } from "@/components/panel/panel-context";
@@ -57,7 +67,7 @@ export function AgendaPage() {
   const navigate = useNavigate({ from: "/panel/agenda" });
   const { data: state } = usePanelData();
   const lookups = useLookups(state);
-  const { openNewBooking, openDetails, openWalkIn } = usePanelActions();
+  const { openNewBooking, openDetails, openWalkIn, openBlockTime } = usePanelActions();
   const mobile = useIsMobile();
   const [showCancelled, setShowCancelled] = useState(false);
 
@@ -177,6 +187,12 @@ export function AgendaPage() {
         subtitle="Citas, descansos y horarios libres de tu equipo."
         actions={
           <>
+            <Button
+              variant="outline"
+              onClick={() => openBlockTime({ date, staffId: view === "week" || mobile ? selectedStaff : undefined })}
+            >
+              <CalendarOff /> Bloquear
+            </Button>
             <Button variant="outline" onClick={openWalkIn}>
               <Zap /> Atender ahora
             </Button>
