@@ -12,6 +12,7 @@ import {
 } from "@inti-reserve/shared";
 import { staffSlotsForDay } from "./availability";
 import { expireUnpaidDeposits } from "./deposits";
+import { bookingCode } from "./lib/booking-links";
 import { EXCLUSION_VIOLATION, pgErrorCode, type Tx } from "./db/client";
 import { bookings, customers, services, staff, staffServices } from "./db/schema";
 import type { BusinessRow } from "./middleware/session";
@@ -42,6 +43,7 @@ export function toBooking(row: BookingRow): Booking {
     reminderSentAt: row.reminderSentAt?.toISOString() ?? null,
     depositDueAt: row.depositDueAt?.toISOString() ?? null,
     walkIn: row.walkIn,
+    manageCode: bookingCode(row.businessId, row.id),
   };
 }
 
@@ -157,6 +159,8 @@ export async function rescheduleBooking(
   business: BusinessRow,
   id: string,
   to: { staffId: string; startsAt: string },
+  // The panel moves bookings without minimum notice; a customer (via their link) does not.
+  { fromPanel = true }: { fromPanel?: boolean } = {},
 ): Promise<BookingOutcome> {
   const [current] = await tx.select().from(bookings).where(eq(bookings.id, id));
   if (!current) return { kind: "not_found", message: "Reserva no encontrada" };
@@ -174,7 +178,7 @@ export async function rescheduleBooking(
   const startsAt = new Date(to.startsAt);
   const date = localDateOf(startsAt.getTime(), business.timeZone);
   const slots = await staffSlotsForDay(tx, business, durationMin, staffIds, date, Date.now(), {
-    ignoreNotice: true,
+    ignoreNotice: fromPanel,
     excludeBookingId: id,
   });
   if (!slots.get(to.staffId)?.includes(startsAt.getTime())) return { kind: "unavailable", message: UNAVAILABLE };

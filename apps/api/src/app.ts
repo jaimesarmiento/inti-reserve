@@ -5,6 +5,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { auth } from "./auth";
 import { pgErrorCode } from "./db/client";
 import { accountRoutes } from "./routes/account";
+import { manageRoutes } from "./routes/manage";
 import { invitationRoutes } from "./routes/invitations";
 import { panelRoutes } from "./routes/panel";
 import { publicRoutes } from "./routes/public";
@@ -25,6 +26,7 @@ app
   .route("/api/public", publicRoutes)
   .route("/api/account", accountRoutes)
   .route("/api/invitations", invitationRoutes)
+  .route("/api/bookings", manageRoutes)
   .route("/api/panel", panelRoutes);
 
 // Only with the in-memory mail transport (tests and e2e), never in production:
