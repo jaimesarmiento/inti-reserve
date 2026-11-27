@@ -125,6 +125,7 @@ export function RemindersCard({ state, bookings, today }: { state: PanelState; b
                         pendingDepositCents:
                           b.status === "pending_deposit" && !b.depositPaid ? b.depositCents : undefined,
                         yapeNumber: business.yapeNumber,
+                        manageUrl: b.manageCode && `${window.location.origin}/cita/${b.manageCode}`,
                       }),
                     )}
                     target="_blank"

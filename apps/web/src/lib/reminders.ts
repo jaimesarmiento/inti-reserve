@@ -16,6 +16,8 @@ export interface ReminderInput {
   day: ReminderDay;
   /** Deposit still to be paid, if any. */
   pendingDepositCents?: number;
+  /** The customer's own link to reschedule or cancel (/cita/<code>). */
+  manageUrl?: string;
   yapeNumber?: string;
 }
 
@@ -38,6 +40,10 @@ export function reminderMessage(input: ReminderInput): string {
     const yape = input.yapeNumber ? ` por Yape al ${input.yapeNumber}` : "";
     lines.push(`Para confirmarla falta tu adelanto de ${formatPEN(input.pendingDepositCents)}${yape}.`);
   }
-  lines.push("Si no puedes venir, respóndenos por aquí para darle el horario a otra persona. ¡Te esperamos!");
+  lines.push(
+    input.manageUrl
+      ? `Si no puedes venir, cámbiala o cancélala aquí: ${input.manageUrl}\n¡Te esperamos!`
+      : "Si no puedes venir, respóndenos por aquí para darle el horario a otra persona. ¡Te esperamos!",
+  );
   return lines.join("\n\n");
 }

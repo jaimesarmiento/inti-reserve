@@ -1,22 +1,15 @@
 import { useNow } from "@/lib/use-now";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
-import {
-  addDays,
-  formatPEN,
-  localDateOf,
-  localMinutesOf,
-  peruMobileSchema,
-  type Booking,
-  type Service,
-} from "@inti-reserve/shared";
-import { ArrowLeft, Check, Clock, MapPin, MessageCircle, User, Users } from "lucide-react";
+import { Link, useParams } from "@tanstack/react-router";
+import { formatPEN, localDateOf, peruMobileSchema, type Booking, type Service } from "@inti-reserve/shared";
+import { ArrowLeft, CalendarClock, Check, Clock, MapPin, MessageCircle, User, Users } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
+import { SlotPicker } from "@/components/booking/slot-picker";
 import { Logo } from "@/components/logo";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConflictError, api, type PublicBusiness } from "@/lib/api";
-import { cn, formatDateLong, formatDateShort, formatTime, initials, whatsappLink } from "@/lib/utils";
+import { cn, formatDateLong, formatTime, initials, whatsappLink } from "@/lib/utils";
 
 const ANY = "any";
 type Step = "service" | "staff" | "time" | "details" | "done";
@@ -237,7 +230,6 @@ function TimeStep(props: {
   const tz = business.timeZone;
   const now = useNow();
   const today = localDateOf(now, tz);
-  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(today, i)), [today]);
   const date = props.date ?? today;
 
   const { data, isFetching } = useQuery({
@@ -252,22 +244,11 @@ function TimeStep(props: {
 
   // With "any staff member", each slot goes to the first free one.
   const slots = useMemo(() => {
+    if (!data) return undefined;
     const byTime = new Map<string, string>();
-    for (const s of data ?? []) for (const t of s.slots) if (!byTime.has(t)) byTime.set(t, s.staffId);
+    for (const s of data) for (const t of s.slots) if (!byTime.has(t)) byTime.set(t, s.staffId);
     return [...byTime].sort(([a], [b]) => a.localeCompare(b)).map(([startsAt, staffId]) => ({ startsAt, staffId }));
   }, [data]);
-
-  const groups = [
-    { label: "Mañana", items: slots.filter((s) => localMinutesOf(Date.parse(s.startsAt), tz) < 12 * 60) },
-    {
-      label: "Tarde",
-      items: slots.filter((s) => {
-        const m = localMinutesOf(Date.parse(s.startsAt), tz);
-        return m >= 720 && m < 1080;
-      }),
-    },
-    { label: "Noche", items: slots.filter((s) => localMinutesOf(Date.parse(s.startsAt), tz) >= 18 * 60) },
-  ].filter((g) => g.items.length > 0);
 
   return (
     <section>
@@ -275,56 +256,14 @@ function TimeStep(props: {
         title="Elige día y hora"
         subtitle={`${service.name} · ${staffChoice === ANY ? "Cualquier profesional" : props.staffName(staffChoice)}`}
       />
-      <div className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4 pb-2">
-        {days.map((d) => {
-          const { weekday, day } = formatDateShort(d, tz);
-          const active = d === date;
-          return (
-            <button
-              key={d}
-              onClick={() => props.onDate(d)}
-              className={cn(
-                "flex w-14 shrink-0 snap-start flex-col items-center rounded-xl border py-2 transition",
-                active ? "border-primary bg-primary text-primary-fg" : "border-line bg-surface hover:border-muted",
-              )}
-            >
-              <span className={cn("text-xs", active ? "text-primary-fg/70" : "text-muted")}>
-                {d === today ? "Hoy" : weekday}
-              </span>
-              <span className="text-lg font-semibold">{day}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <p className="mt-4 mb-3 text-sm font-medium text-muted">{formatDateLong(date, tz)}</p>
-
-      {isFetching && !data ? (
-        <p className="py-10 text-center text-sm text-muted">Buscando horarios…</p>
-      ) : groups.length === 0 ? (
-        <Card className="p-6 text-center text-sm text-muted">
-          No hay horarios libres este día. Prueba con otra fecha.
-        </Card>
-      ) : (
-        <div className={cn("space-y-4 transition-opacity", isFetching && "opacity-60")}>
-          {groups.map((g) => (
-            <div key={g.label}>
-              <p className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">{g.label}</p>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {g.items.map((s) => (
-                  <button
-                    key={s.startsAt}
-                    onClick={() => props.onPick(s)}
-                    className="h-11 rounded-xl border border-line bg-surface text-sm font-medium transition hover:border-primary hover:bg-accent"
-                  >
-                    {formatTime(s.startsAt, tz)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <SlotPicker
+        timeZone={tz}
+        date={props.date}
+        onDate={props.onDate}
+        slots={slots}
+        loading={isFetching}
+        onPick={props.onPick}
+      />
     </section>
   );
 }
@@ -535,6 +474,19 @@ function DoneStep({
       </div>
 
       <Summary business={business} service={service} startsAt={booking.startsAt} staffName={staffName} />
+
+      {booking.manageCode && (
+        <Card className="flex flex-col gap-3 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-muted">¿Te surgió algo? Puedes cambiarla o cancelarla tú mismo.</p>
+          <Link
+            to="/cita/$code"
+            params={{ code: booking.manageCode }}
+            className={buttonVariants({ variant: "outline", className: "shrink-0" })}
+          >
+            <CalendarClock /> Gestionar mi cita
+          </Link>
+        </Card>
+      )}
 
       {needsDeposit && business.yapeNumber && (
         <Card className="space-y-1 border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
