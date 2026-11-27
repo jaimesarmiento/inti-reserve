@@ -170,6 +170,7 @@ export function createDemoState(now = Date.now()): DemoState {
       depositCents: service.depositCents,
       depositPaid,
       createdAt: new Date(start - 3 * 86_400_000).toISOString(),
+      manageCode: `demo-bkg-${seq - 1}`,
     });
   };
 

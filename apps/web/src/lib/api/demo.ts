@@ -27,6 +27,7 @@ import {
   type StaffMember,
   type PendingInvitation,
   INVITATION_TTL_DAYS,
+  type ManagedBooking,
   type UpdateBookingInput,
   type WalkInInput,
   walkInSchema,
@@ -49,7 +50,7 @@ import {
  * product without an account or database (the /demo route).
  */
 
-const STORAGE_KEY = "inti-reserve:demo:v6";
+const STORAGE_KEY = "inti-reserve:demo:v7";
 const latency = () => new Promise((r) => setTimeout(r, 120 + Math.random() * 180));
 
 function load(): DemoState {
@@ -78,6 +79,40 @@ function expireUnpaidDeposits(state: DemoState): DemoState {
   }
   if (changed) save(state);
   return state;
+}
+
+/** The demo has no server secret: its links just name the booking. */
+export const demoCode = (bookingId: string) => `demo-${bookingId}`;
+
+function managedBooking(state: DemoState, code: string): Booking {
+  const booking = state.bookings.find((b) => demoCode(b.id) === code);
+  if (!booking) throw new NotFoundError("Enlace no válido");
+  return booking;
+}
+
+function managedView(state: DemoState, b: Booking): ManagedBooking {
+  const { business } = state;
+  return {
+    status: b.status,
+    startsAt: b.startsAt,
+    endsAt: b.endsAt,
+    serviceName: state.services.find((s) => s.id === b.serviceId)?.name ?? "",
+    staffName: state.staff.find((s) => s.id === b.staffId)?.name ?? "",
+    priceCents: b.priceCents,
+    depositCents: b.depositCents,
+    depositPaid: b.depositPaid,
+    depositDueAt: b.depositDueAt ?? null,
+    canChange: (b.status === "confirmed" || b.status === "pending_deposit") && Date.parse(b.startsAt) > Date.now(),
+    business: {
+      name: business.name,
+      slug: business.slug,
+      address: business.address,
+      phone: business.phone,
+      yapeNumber: business.yapeNumber,
+      timeZone: business.timeZone,
+      maxAdvanceDays: business.maxAdvanceDays,
+    },
+  };
 }
 
 function save(state: DemoState) {
@@ -178,8 +213,9 @@ function insertBooking(state: DemoState, input: CreateBookingInput, opts: SlotOp
   });
   const now = Date.now();
 
+  const bookingId = `bkg-${crypto.randomUUID()}`;
   const booking: Booking = {
-    id: `bkg-${crypto.randomUUID()}`,
+    id: bookingId,
     businessId: business.id,
     staffId: staff.id,
     serviceId: service.id,
@@ -193,6 +229,7 @@ function insertBooking(state: DemoState, input: CreateBookingInput, opts: SlotOp
     depositDueAt: depositCents > 0 ? new Date(depositDueAt(now, start, business.depositHoldMin)).toISOString() : null,
     createdAt: new Date(now).toISOString(),
     notes: data.notes,
+    manageCode: demoCode(bookingId),
   };
   state.bookings.push(booking);
   save(state);
@@ -337,8 +374,9 @@ export const demoApi: DataApi = {
       state.customers.push(customer);
     }
 
+    const id = `bkg-${crypto.randomUUID()}`;
     const booking: Booking = {
-      id: `bkg-${crypto.randomUUID()}`,
+      id,
       businessId: state.business.id,
       staffId: staff.id,
       serviceId: service.id,
@@ -352,10 +390,60 @@ export const demoApi: DataApi = {
       createdAt: new Date().toISOString(),
       notes: data.phone ? undefined : data.name || undefined,
       walkIn: true,
+      manageCode: demoCode(id),
     };
     state.bookings.push(booking);
     save(state);
     return booking;
+  },
+
+  async getManagedBooking(code: string): Promise<ManagedBooking> {
+    await latency();
+    const state = load();
+    return managedView(state, managedBooking(state, code));
+  },
+
+  async getManagedAvailability(code: string, date: string): Promise<string[]> {
+    await latency();
+    const state = load();
+    const booking = managedBooking(state, code);
+    const staff = state.staff.find((s) => s.id === booking.staffId)!;
+    const service = state.services.find((s) => s.id === booking.serviceId)!;
+    const offset = daysBetween(localDateOf(Date.now(), state.business.timeZone), date);
+    if (offset < 0 || offset > state.business.maxAdvanceDays) return [];
+    return slotsFor(state, staff, service, date, Date.now(), { excludeBookingId: booking.id }).map((ms) =>
+      new Date(ms).toISOString(),
+    );
+  },
+
+  async cancelManagedBooking(code: string): Promise<ManagedBooking> {
+    await latency();
+    const state = load();
+    const booking = managedBooking(state, code);
+    if (!managedView(state, booking).canChange) throw new ConflictError("Esta cita ya no se puede cambiar.");
+    booking.status = "cancelled";
+    save(state);
+    return managedView(state, booking);
+  },
+
+  async rescheduleManagedBooking(code: string, startsAt: string): Promise<ManagedBooking> {
+    await latency();
+    const state = load();
+    const booking = managedBooking(state, code);
+    if (!managedView(state, booking).canChange) throw new ConflictError("Esta cita ya no se puede cambiar.");
+    const staff = state.staff.find((s) => s.id === booking.staffId)!;
+    const service = state.services.find((s) => s.id === booking.serviceId)!;
+    const start = Date.parse(startsAt);
+    const date = localDateOf(start, state.business.timeZone);
+    // Like the API: a customer is subject to the minimum notice.
+    if (!slotsFor(state, staff, service, date, Date.now(), { excludeBookingId: booking.id }).includes(start)) {
+      throw new ConflictError("Ese horario ya no está disponible. Elige otro, por favor.");
+    }
+    booking.startsAt = new Date(start).toISOString();
+    booking.endsAt = new Date(start + service.durationMin * 60_000).toISOString();
+    booking.reminderSentAt = null;
+    save(state);
+    return managedView(state, booking);
   },
 
   async rescheduleBooking(id: string, to: { staffId: string; startsAt: string }): Promise<Booking> {

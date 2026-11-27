@@ -185,3 +185,40 @@ test("the owner resets a forgotten password from the emailed link", async ({ pag
   await page.getByRole("button", { name: "Guardar contraseña" }).click();
   await expect(page.getByRole("heading", { name: "El enlace ya no sirve", level: 1 })).toBeVisible();
 });
+
+test("a customer reschedules and cancels from the signed link", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The full flow is tested on desktop.");
+  const slotButton = /^\d{1,2}:\d{2}\s[ap]\.\s?m\.$/;
+
+  // Book on the public page of the business created in the first test.
+  await page.goto(`/${slug}`);
+  await page.getByRole("button", { name: /Corte E2E/ }).click();
+  const days = page.locator("section button").filter({ hasNotText: ":" });
+  for (let i = 1; i < 8 && (await page.getByRole("button", { name: slotButton }).count()) === 0; i++) {
+    await days.nth(i).click();
+    await page.waitForTimeout(300);
+  }
+  await page.getByRole("button", { name: slotButton }).first().click();
+  await page.getByLabel("Nombre").fill("Clienta Enlace E2E");
+  await page.getByLabel("Celular (WhatsApp)").fill("987 222 999");
+  await page.getByRole("button", { name: "Confirmar reserva" }).click();
+  await page.getByRole("link", { name: "Gestionar mi cita" }).click();
+
+  // The link is signed: 66 base64url characters.
+  await expect(page).toHaveURL(/\/cita\/[A-Za-z0-9_-]{66}$/);
+  await expect(page.getByText("Tu cita está confirmada")).toBeVisible();
+
+  await page.getByRole("button", { name: "Cambiar fecha u hora" }).click();
+  await page.getByRole("button", { name: slotButton }).last().click();
+  await page.getByRole("button", { name: "Confirmar cambio" }).click();
+  await expect(page.getByRole("status")).toContainText("Listo: tu cita ahora es el");
+
+  await page.getByRole("button", { name: "Cancelar cita" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sí, cancelar" }).click();
+  await expect(page.getByText("Esta cita fue cancelada")).toBeVisible();
+
+  // An altered link finds nothing.
+  const url = page.url();
+  await page.goto(url.slice(0, -1) + (url.endsWith("A") ? "B" : "A"));
+  await expect(page.getByRole("heading", { name: "Enlace no válido", level: 1 })).toBeVisible();
+});

@@ -20,6 +20,7 @@ export const RESERVED_SLUGS = [
   "admin",
   "assets",
   "ayuda",
+  "cita",
   "demo",
   "entrar",
   "inti",

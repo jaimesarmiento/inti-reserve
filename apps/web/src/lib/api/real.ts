@@ -2,6 +2,7 @@ import type {
   Booking,
   Business,
   InvitationPreview,
+  ManagedBooking,
   PendingInvitation,
   OnboardingInput,
   RebookSuggestion,
@@ -22,6 +23,20 @@ export const realApi: DataApi = {
 
   createBooking: async (slug, input) =>
     (await http<{ booking: Booking }>("POST", `/public/${encodeURIComponent(slug)}/bookings`, input)).booking,
+
+  // ---- A customer's own booking (signed link) ----
+  getManagedBooking: async (code) =>
+    (await http<{ booking: ManagedBooking }>("GET", `/bookings/${encodeURIComponent(code)}`)).booking,
+
+  getManagedAvailability: async (code, date) =>
+    (await http<{ slots: string[] }>("GET", `/bookings/${encodeURIComponent(code)}/availability${qs({ date })}`)).slots,
+
+  cancelManagedBooking: async (code) =>
+    (await http<{ booking: ManagedBooking }>("POST", `/bookings/${encodeURIComponent(code)}/cancel`)).booking,
+
+  rescheduleManagedBooking: async (code, startsAt) =>
+    (await http<{ booking: ManagedBooking }>("POST", `/bookings/${encodeURIComponent(code)}/reschedule`, { startsAt }))
+      .booking,
 
   // ---- Panel: agenda ----
   getDashboard: async (): Promise<PanelState> => {

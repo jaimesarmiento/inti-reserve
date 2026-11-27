@@ -187,6 +187,20 @@ const panelChildren = [
   }),
 ] as const;
 
+/** A customer manages their own booking. Demo links ("demo-…") open the demo data. */
+const manageBookingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/cita/$code",
+  beforeLoad: ({ params, context }) => {
+    const demo = params.code.startsWith("demo-");
+    if (demo !== isDemo()) {
+      setDemo(demo);
+      context.queryClient.clear();
+    }
+  },
+  component: lazyRouteComponent(() => import("./routes/manage-booking"), "ManageBookingPage"),
+});
+
 const bookingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/$slug",
@@ -203,6 +217,7 @@ const router = createRouter({
     onboardingRoute,
     demoRoute,
     invitationRoute,
+    manageBookingRoute,
     panelRoute.addChildren([...panelChildren]),
     bookingRoute,
   ]),

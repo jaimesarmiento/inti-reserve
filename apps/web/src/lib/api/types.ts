@@ -13,6 +13,7 @@ import type {
   StaffRole,
   TimeOff,
   TimeOffInput,
+  ManagedBooking,
   UpdateBookingInput,
   WalkInInput,
 } from "@inti-reserve/shared";
@@ -71,6 +72,13 @@ export interface DataApi {
   getPublicBusiness(slug: string): Promise<PublicBusiness>;
   getAvailability(slug: string, q: { serviceId: string; date: string; staffId?: string }): Promise<StaffSlots[]>;
   createBooking(slug: string, input: CreateBookingInput): Promise<Booking>;
+
+  // A customer's own booking, through their link (/cita/<code>)
+  getManagedBooking(code: string): Promise<ManagedBooking>;
+  /** Free start times for the same service and staff member, its own time included. */
+  getManagedAvailability(code: string, date: string): Promise<string[]>;
+  cancelManagedBooking(code: string): Promise<ManagedBooking>;
+  rescheduleManagedBooking(code: string, startsAt: string): Promise<ManagedBooking>;
 
   // Panel: agenda
   getDashboard(): Promise<PanelState>;

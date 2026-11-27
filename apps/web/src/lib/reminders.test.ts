@@ -36,3 +36,11 @@ describe("reminderMessage", () => {
     expect(reminderMessage({ ...base, pendingDepositCents: 1000 })).toMatch(/falta tu adelanto de S\/\s10\.00\.$/m);
   });
 });
+
+describe("reminderMessage with the customer's link", () => {
+  it("offers to reschedule or cancel through the link", () => {
+    const text = reminderMessage({ ...base, manageUrl: "https://inti.pe/cita/abc" });
+    expect(text).toContain("Si no puedes venir, cámbiala o cancélala aquí: https://inti.pe/cita/abc");
+    expect(text).not.toContain("respóndenos por aquí");
+  });
+});
