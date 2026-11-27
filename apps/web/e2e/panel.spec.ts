@@ -88,6 +88,8 @@ test.describe("Home: WhatsApp reminders", () => {
     const url = new URL(popup.url());
     expect(url.host).toBe("wa.me");
     expect(url.searchParams.get("text")).toContain("Te recordamos tu cita");
+    // It carries the customer's own link to reschedule or cancel.
+    expect(url.searchParams.get("text")).toMatch(/cámbiala o cancélala aquí: http:\/\/localhost:\d+\/cita\/demo-bkg-/);
     await popup.close();
 
     await expect(card.getByText("1 de 2 enviados")).toBeVisible();
