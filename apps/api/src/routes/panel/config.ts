@@ -12,6 +12,7 @@ import {
   type StaffMember,
   type WeeklyHours,
 } from "@inti-reserve/shared";
+import { toBooking } from "../../bookings";
 import { UNIQUE_VIOLATION, db, pgErrorCode, withTenant, type Tx } from "../../db/client";
 import { bookings, businesses, services, staff, staffServices, timeOff, workingHours } from "../../db/schema";
 import { validate } from "../../lib/validate";
@@ -257,9 +258,14 @@ export const configRoutes = new Hono<PanelEnv>()
     });
   })
 
-  .post("/time-off", canEdit, validate("json", timeOffInputSchema), async (c) => {
+  // A staff member may block their own time (an emergency); owner and admin, anyone's.
+  .post("/time-off", validate("json", timeOffInputSchema), async (c) => {
     const businessId = c.get("business").id;
     const input = c.req.valid("json");
+    const { role, staffId } = c.get("membership");
+    if (role === "staff" && input.staffId !== staffId) {
+      return c.json({ error: "Solo puedes bloquear tu propio horario" }, 403);
+    }
     const result = await withTenant(businessId, async (tx) => {
       const [member] = UUID.test(input.staffId)
         ? await tx.select({ id: staff.id }).from(staff).where(eq(staff.id, input.staffId))
@@ -276,8 +282,8 @@ export const configRoutes = new Hono<PanelEnv>()
         })
         .returning();
       // Active bookings inside the time off: the business must reschedule them.
-      const conflicts = await tx
-        .select({ id: bookings.id })
+      const affected = await tx
+        .select()
         .from(bookings)
         .where(
           and(
@@ -286,18 +292,26 @@ export const configRoutes = new Hono<PanelEnv>()
             lt(bookings.startsAt, new Date(input.endsAt)),
             gt(bookings.endsAt, new Date(input.startsAt)),
           ),
-        );
-      return { id: row!.id, conflicts: conflicts.length };
+        )
+        .orderBy(asc(bookings.startsAt));
+      return { id: row!.id, conflicts: affected.length, affected: affected.map(toBooking) };
     });
     if (!result) return c.json({ error: "Profesional no encontrado" }, 404);
     return c.json(result, 201);
   })
 
-  .delete("/time-off/:id", canEdit, async (c) => {
+  .delete("/time-off/:id", async (c) => {
+    const { role, staffId } = c.get("membership");
     const deleted = await withTenant(c.get("business").id, (tx) =>
       tx
         .delete(timeOff)
-        .where(eq(timeOff.id, c.req.param("id")))
+        .where(
+          and(
+            eq(timeOff.id, c.req.param("id")),
+            // A staff member can only remove their own.
+            role === "staff" ? eq(timeOff.staffId, staffId) : undefined,
+          ),
+        )
         .returning({ id: timeOff.id }),
     );
     if (deleted.length === 0) return c.json({ error: "Descanso no encontrado" }, 404);
