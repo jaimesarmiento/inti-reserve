@@ -111,6 +111,32 @@ export interface Booking {
   depositDueAt?: string | null;
   /** Recorded with "Atender ahora": the customer came in without a booking. */
   walkIn?: boolean;
+  /** Code of the customer's own link (/cita/<code>) to see, reschedule or cancel it. */
+  manageCode?: string;
+}
+
+/** A booking as its customer sees it through their link. */
+export interface ManagedBooking {
+  status: BookingStatus;
+  startsAt: string;
+  endsAt: string;
+  serviceName: string;
+  staffName: string;
+  priceCents: number;
+  depositCents: number;
+  depositPaid: boolean;
+  depositDueAt: string | null;
+  /** Still upcoming and active: it can be rescheduled or cancelled. */
+  canChange: boolean;
+  business: {
+    name: string;
+    slug: string;
+    address?: string;
+    phone?: string;
+    yapeNumber?: string;
+    timeZone: string;
+    maxAdvanceDays: number;
+  };
 }
 
 export interface Interval {
