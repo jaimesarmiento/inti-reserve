@@ -14,6 +14,7 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
   let owner: Client;
   let ownerStaffId: string;
   let service: Service & { id: string };
+  let ownerTimeOffId: string;
   const slug = `test-${RUN}-salon`;
   const tuesday = nextWeekday(2);
 
@@ -197,14 +198,23 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
       ]);
     });
 
-    it("time off overlapping bookings reports how many must be moved", async () => {
-      const res = await owner.json<{ conflicts: number }>("POST", "/api/panel/time-off", {
-        staffId: ownerStaffId,
-        startsAt: at(tuesday, "11:30"),
-        endsAt: at(tuesday, "13:00"),
-        reason: "Trámite",
-      });
-      expect(res).toEqual({ status: 201, body: expect.objectContaining({ conflicts: 1 }) });
+    it("time off returns the bookings that must be moved, with their customer links", async () => {
+      const res = await owner.json<{ id: string; conflicts: number; affected: Booking[] }>(
+        "POST",
+        "/api/panel/time-off",
+        {
+          staffId: ownerStaffId,
+          startsAt: at(tuesday, "11:30"),
+          endsAt: at(tuesday, "13:00"),
+          reason: "Trámite",
+        },
+      );
+      expect(res.status).toBe(201);
+      expect(res.body.conflicts).toBe(1);
+      expect(res.body.affected).toEqual([
+        expect.objectContaining({ startsAt: at(tuesday, "12:00"), manageCode: expect.any(String) }),
+      ]);
+      ownerTimeOffId = res.body.id;
     });
   });
 
@@ -247,6 +257,22 @@ describe.skipIf(!process.env.DATABASE_URL)("API del panel", () => {
         403,
       );
       expect((await staffUser.json("PATCH", `/api/panel/bookings/${foreign.id}`, { reminded: true })).status).toBe(403);
+    });
+
+    it("a staff member can block their own time, but not someone else's", async () => {
+      const me = await staffUser.json<{ businesses: { staffId: string }[] }>("GET", "/api/account/me");
+      const ownId = me.body.businesses[0]!.staffId;
+      const block = (staffId: string) =>
+        staffUser.json("POST", "/api/panel/time-off", {
+          staffId,
+          startsAt: at(tuesday, "18:00"),
+          endsAt: at(tuesday, "19:00"),
+          reason: "Imprevisto",
+        });
+      expect((await block(ownId)).status).toBe(201);
+      expect((await block(ownerStaffId)).status).toBe(403);
+      // Nor remove the owner's.
+      expect((await staffUser.json("DELETE", `/api/panel/time-off/${ownerTimeOffId}`)).status).toBe(404);
     });
 
     it("a business cannot be left without an owner", async () => {
