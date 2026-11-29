@@ -100,7 +100,7 @@ export const realApi: DataApi = {
     (await http<{ staff: StaffMember }>(id ? "PATCH" : "POST", id ? `/panel/staff/${id}` : "/panel/staff", input))
       .staff,
 
-  addTimeOff: (input) => http<{ conflicts: number }>("POST", "/panel/time-off", input),
+  addTimeOff: (input) => http<{ conflicts: number; affected: Booking[] }>("POST", "/panel/time-off", input),
 
   deleteTimeOff: (id) => http<void>("DELETE", `/panel/time-off/${id}`),
 

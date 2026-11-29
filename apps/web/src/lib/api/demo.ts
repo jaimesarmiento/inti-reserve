@@ -598,7 +598,7 @@ export const demoApi: DataApi = {
     return member;
   },
 
-  async addTimeOff(input: TimeOffInput): Promise<{ conflicts: number }> {
+  async addTimeOff(input: TimeOffInput): Promise<{ conflicts: number; affected: Booking[] }> {
     await latency();
     const data = timeOffInputSchema.parse(input);
     const state = load();
@@ -606,14 +606,16 @@ export const demoApi: DataApi = {
     state.timeOff.push(timeOff);
     save(state);
     // Active bookings inside the time off: the business must reschedule them.
-    const conflicts = state.bookings.filter(
-      (b) =>
-        b.staffId === data.staffId &&
-        (b.status === "confirmed" || b.status === "pending_deposit") &&
-        Date.parse(b.startsAt) < Date.parse(data.endsAt) &&
-        Date.parse(b.endsAt) > Date.parse(data.startsAt),
-    ).length;
-    return { conflicts };
+    const affected = state.bookings
+      .filter(
+        (b) =>
+          b.staffId === data.staffId &&
+          (b.status === "confirmed" || b.status === "pending_deposit") &&
+          Date.parse(b.startsAt) < Date.parse(data.endsAt) &&
+          Date.parse(b.endsAt) > Date.parse(data.startsAt),
+      )
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+    return { conflicts: affected.length, affected };
   },
 
   async deleteTimeOff(id: string): Promise<void> {

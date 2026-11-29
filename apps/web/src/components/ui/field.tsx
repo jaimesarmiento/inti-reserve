@@ -98,17 +98,26 @@ export function Segmented<T extends string>({
   onChange,
   options,
   className,
+  ...aria
 }: {
   value: T;
   onChange: (v: T) => void;
   options: { value: T; label: string; icon?: ReactNode }[];
   className?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
 }) {
   return (
-    <div role="tablist" className={cn("inline-flex rounded-2xl border border-line bg-surface p-1", className)}>
+    <div
+      role="tablist"
+      {...aria}
+      className={cn("inline-flex rounded-2xl border border-line bg-surface p-1", className)}
+    >
       {options.map((o) => (
         <button
           key={o.value}
+          // Never submits the form it sits in.
+          type="button"
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
