@@ -31,7 +31,7 @@ test.describe("A customer manages their own booking", () => {
     const time = (await slot.textContent())!.trim();
     await slot.click();
     await page.getByRole("button", { name: "Confirmar cambio" }).click();
-    await expect(page.getByRole("status")).toContainText(`Listo: tu cita ahora es el`);
+    await expect(page.getByRole("status").filter({ hasText: "Listo: tu cita ahora es el" })).toBeVisible();
     await expect(page.getByText(time, { exact: true })).toBeVisible();
 
     // Cancel, after confirming in a dialog.
@@ -42,7 +42,7 @@ test.describe("A customer manages their own booking", () => {
     await dialog.getByRole("button", { name: "Sí, cancelar" }).click();
 
     await expect(page.getByText("Esta cita fue cancelada")).toBeVisible();
-    await expect(page.getByRole("status")).toContainText("Tu cita fue cancelada");
+    await expect(page.getByRole("status").filter({ hasText: "Tu cita fue cancelada" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Cancelar cita" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Reservar otra cita" })).toHaveAttribute("href", "/barberia-inti");
   });
