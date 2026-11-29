@@ -201,6 +201,12 @@ const manageBookingRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/manage-booking"), "ManageBookingPage"),
 });
 
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/privacidad",
+  component: lazyRouteComponent(() => import("./routes/privacy"), "PrivacyPage"),
+});
+
 const bookingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/$slug",
@@ -218,6 +224,7 @@ const router = createRouter({
     demoRoute,
     invitationRoute,
     manageBookingRoute,
+    privacyRoute,
     panelRoute.addChildren([...panelChildren]),
     bookingRoute,
   ]),

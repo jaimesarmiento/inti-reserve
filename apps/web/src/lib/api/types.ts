@@ -79,6 +79,7 @@ export interface DataApi {
   getManagedAvailability(code: string, date: string): Promise<string[]>;
   cancelManagedBooking(code: string): Promise<ManagedBooking>;
   rescheduleManagedBooking(code: string, startsAt: string): Promise<ManagedBooking>;
+  setManagedConsent(code: string, marketingConsent: boolean): Promise<ManagedBooking>;
 
   // Panel: agenda
   getDashboard(): Promise<PanelState>;
@@ -97,6 +98,10 @@ export interface DataApi {
   updateBooking(id: string, patch: UpdateBookingInput): Promise<Booking>;
   getRebookSuggestions(windowDays?: number): Promise<RebookSuggestion[]>;
   listCustomers(): Promise<CustomerSummary[]>;
+  /** Records a customer's choice about reminders and visit invitations. */
+  setCustomerConsent(id: string, marketingConsent: boolean): Promise<Customer>;
+  /** Erases a customer's personal data; their past visits stay as anonymous. */
+  eraseCustomer(id: string): Promise<void>;
 
   // Panel: configuration
   updateBusiness(input: BusinessSettingsInput): Promise<Business>;

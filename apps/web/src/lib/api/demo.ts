@@ -20,6 +20,7 @@ import {
   rebookSuggestions,
   zonedToUtc,
   type Booking,
+  type Customer,
   type Business,
   type CreateBookingInput,
   type RebookSuggestion,
@@ -103,6 +104,7 @@ function managedView(state: DemoState, b: Booking): ManagedBooking {
     depositPaid: b.depositPaid,
     depositDueAt: b.depositDueAt ?? null,
     canChange: (b.status === "confirmed" || b.status === "pending_deposit") && Date.parse(b.startsAt) > Date.now(),
+    marketingConsent: state.customers.find((c) => c.id === b.customerId)?.marketingConsent ?? false,
     business: {
       name: business.name,
       slug: business.slug,
@@ -113,6 +115,12 @@ function managedView(state: DemoState, b: Booking): ManagedBooking {
       maxAdvanceDays: business.maxAdvanceDays,
     },
   };
+}
+
+/** Keeps the date of the first consent; clears it when withdrawn (same as the API). */
+function setConsent(customer: Customer, marketingConsent: boolean) {
+  customer.marketingConsent = marketingConsent;
+  customer.consentAt = marketingConsent ? (customer.consentAt ?? new Date().toISOString()) : undefined;
 }
 
 function save(state: DemoState) {
@@ -414,6 +422,52 @@ export const demoApi: DataApi = {
     return slotsFor(state, staff, service, date, Date.now(), { excludeBookingId: booking.id }).map((ms) =>
       new Date(ms).toISOString(),
     );
+  },
+
+  async setManagedConsent(code: string, marketingConsent: boolean): Promise<ManagedBooking> {
+    await latency();
+    const state = load();
+    const booking = managedBooking(state, code);
+    const customer = state.customers.find((c) => c.id === booking.customerId);
+    if (customer) setConsent(customer, marketingConsent);
+    save(state);
+    return managedView(state, booking);
+  },
+
+  async setCustomerConsent(id: string, marketingConsent: boolean): Promise<Customer> {
+    await latency();
+    const state = load();
+    const customer = state.customers.find((c) => c.id === id && c.phone);
+    if (!customer) throw new NotFoundError("Cliente no encontrado");
+    setConsent(customer, marketingConsent);
+    save(state);
+    return customer;
+  },
+
+  async eraseCustomer(id: string): Promise<void> {
+    await latency();
+    const state = load();
+    const customer = state.customers.find((c) => c.id === id && c.phone);
+    if (!customer) throw new NotFoundError("Cliente no encontrado");
+    const now = Date.now();
+    const upcoming = state.bookings.some(
+      (b) =>
+        b.customerId === id &&
+        (b.status === "confirmed" || b.status === "pending_deposit") &&
+        Date.parse(b.endsAt) > now,
+    );
+    if (upcoming) {
+      throw new ConflictError("Tiene una cita próxima: cancélala o espera a que pase antes de borrar sus datos.");
+    }
+    // Same as the API: visits move to the anonymous customer, the record goes away.
+    let anonymous = state.customers.find((c) => !c.phone);
+    if (!anonymous) {
+      anonymous = { id: `cus-${crypto.randomUUID()}`, name: ANONYMOUS_CUSTOMER_NAME, marketingConsent: false };
+      state.customers.push(anonymous);
+    }
+    for (const b of state.bookings) if (b.customerId === id) b.customerId = anonymous.id;
+    state.customers = state.customers.filter((c) => c.id !== id);
+    save(state);
   },
 
   async cancelManagedBooking(code: string): Promise<ManagedBooking> {

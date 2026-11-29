@@ -27,6 +27,7 @@ export const RESERVED_SLUGS = [
   "invitacion",
   "nueva-clave",
   "panel",
+  "privacidad",
   "recuperar",
   "registro",
   "salir",
@@ -68,6 +69,9 @@ export const createBookingSchema = z.object({
 });
 export type CreateBookingInput = z.input<typeof createBookingSchema>;
 export type CreateBookingData = z.output<typeof createBookingSchema>;
+
+/** A customer's choice about reminders and visit invitations. */
+export const consentSchema = z.object({ marketingConsent: z.boolean() });
 
 /** "Atender ahora": a customer who came in without a booking, served right away. */
 export const walkInSchema = z.object({

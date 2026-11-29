@@ -281,7 +281,7 @@ async function upsertWalkInCustomer(tx: Tx, businessId: string, phone: string, n
 }
 
 /** The business's single anonymous customer, created on first use. */
-async function anonymousCustomer(tx: Tx, businessId: string) {
+export async function anonymousCustomer(tx: Tx, businessId: string) {
   const find = () =>
     tx
       .select({ id: customers.id })

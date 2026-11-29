@@ -211,7 +211,7 @@ test("a customer reschedules and cancels from the signed link", async ({ page, i
   await page.getByRole("button", { name: "Cambiar fecha u hora" }).click();
   await page.getByRole("button", { name: slotButton }).last().click();
   await page.getByRole("button", { name: "Confirmar cambio" }).click();
-  await expect(page.getByRole("status")).toContainText("Listo: tu cita ahora es el");
+  await expect(page.getByRole("status").filter({ hasText: "Listo: tu cita ahora es el" })).toBeVisible();
 
   await page.getByRole("button", { name: "Cancelar cita" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sí, cancelar" }).click();
