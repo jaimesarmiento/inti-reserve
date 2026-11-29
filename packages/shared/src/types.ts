@@ -88,6 +88,8 @@ export interface Customer {
   phone?: string;
   /** Agreed to receive reminders and rebooking suggestions. */
   marketingConsent: boolean;
+  /** When they agreed (kept as evidence of consent). */
+  consentAt?: string;
   notes?: string;
 }
 
@@ -128,6 +130,8 @@ export interface ManagedBooking {
   depositDueAt: string | null;
   /** Still upcoming and active: it can be rescheduled or cancelled. */
   canChange: boolean;
+  /** The customer's current choice about reminders and visit invitations. */
+  marketingConsent: boolean;
   business: {
     name: string;
     slug: string;
