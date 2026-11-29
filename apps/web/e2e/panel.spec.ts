@@ -122,3 +122,26 @@ test.describe("Walk-ins: Atender ahora", () => {
     });
   }
 });
+
+test.describe("Agenda: quick block for an emergency", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`blocks the rest of today and offers to notify each customer (${scheme} mode)`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/panel/agenda");
+      await page.getByRole("button", { name: "Bloquear" }).click();
+
+      const dialog = page.getByRole("dialog", { name: "Bloquear horario" });
+      await expect(dialog.getByRole("tab", { name: "Resto de hoy" })).toHaveAttribute("aria-selected", "true");
+      await expectAccessible(page, `block dialog in ${scheme} mode`);
+
+      await dialog.getByRole("button", { name: "Bloquear" }).click();
+      await expect(dialog.getByRole("status")).toContainText("quedaron dentro del horario");
+      const notify = dialog.getByRole("link", { name: /^Avisar a .+ por WhatsApp$/ }).first();
+      await expect(notify).toHaveAttribute("href", /^https:\/\/wa\.me\/51\d+\?text=.*cita%2Fdemo-bkg-/);
+      await expectAccessible(page, `affected bookings in ${scheme} mode`);
+
+      await dialog.getByRole("button", { name: "Listo" }).click();
+      await expect(dialog).toBeHidden();
+    });
+  }
+});

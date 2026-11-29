@@ -12,6 +12,7 @@ import {
   weeklyHoursSchema,
   zonedToUtc,
   type PendingInvitation,
+  type Booking,
   type StaffMember,
   type StaffRole,
   type TimeOff,
@@ -33,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { AffectedBookings } from "@/components/panel/block-time-form";
 import { useCanManage, useMembership, usePanelData } from "@/components/panel/panel-context";
 import { PageHeader, ROLE_LABEL, ReadOnlyNote } from "@/components/panel/shell";
 import { Avatar } from "@/components/ui/avatar";
@@ -467,13 +469,13 @@ function TimeOffForm({ member, tz, onDone }: { member: StaffMember; tz: string; 
   const [to, setTo] = useState("15:00");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string>();
-  const [conflicts, setConflicts] = useState<number | null>(null);
+  const [affected, setAffected] = useState<Booking[] | null>(null);
 
   const mutation = useMutation({
     mutationFn: api.addTimeOff,
     onSuccess: (r) => {
       void qc.invalidateQueries();
-      if (r.conflicts > 0) setConflicts(r.conflicts);
+      if (r.affected.length > 0) setAffected(r.affected);
       else onDone();
     },
   });
@@ -496,22 +498,8 @@ function TimeOffForm({ member, tz, onDone }: { member: StaffMember; tz: string; 
     mutation.mutate(parsed.data);
   };
 
-  if (conflicts !== null) {
-    return (
-      <div className="space-y-4">
-        <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
-          Descanso guardado. Ojo: {member.name} tiene{" "}
-          <strong>
-            {conflicts} {conflicts === 1 ? "cita" : "citas"}
-          </strong>{" "}
-          en ese horario. Reprográmalas o cancélalas desde la Agenda.
-        </p>
-        <div className="flex justify-end">
-          <Button onClick={onDone}>Entendido</Button>
-        </div>
-      </div>
-    );
-  }
+  // Bookings that fell inside: notify each customer so they pick another time.
+  if (affected !== null) return <AffectedBookings bookings={affected} onDone={onDone} />;
 
   return (
     <form onSubmit={submit} className="space-y-4">

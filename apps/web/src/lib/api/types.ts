@@ -102,7 +102,8 @@ export interface DataApi {
   updateBusiness(input: BusinessSettingsInput): Promise<Business>;
   saveService(id: string | undefined, input: ServiceInput): Promise<Service>;
   saveStaff(id: string | undefined, input: StaffInput): Promise<StaffMember>;
-  addTimeOff(input: TimeOffInput): Promise<{ conflicts: number }>;
+  /** Blocks time; returns the active bookings that fell inside (to notify their customers). */
+  addTimeOff(input: TimeOffInput): Promise<{ conflicts: number; affected: Booking[] }>;
   deleteTimeOff(id: string): Promise<void>;
 
   // Panel: team access

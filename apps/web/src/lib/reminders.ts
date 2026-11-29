@@ -25,6 +25,29 @@ export interface ReminderInput {
  * WhatsApp reminder text for a booking (user-facing, so in Spanish). It names
  * the day explicitly besides "hoy"/"mañana", so it stays clear if read late.
  */
+/**
+ * Apology when the business blocks a booked time (an emergency): it names the
+ * booking and points to the customer's page to pick another time.
+ */
+export function apologyMessage(input: {
+  customerName: string;
+  businessName: string;
+  date: string;
+  startsAt: string;
+  timeZone: string;
+  manageUrl?: string;
+}): string {
+  const firstName = input.customerName.trim().split(/\s+/)[0] ?? "";
+  const date = formatDateLong(input.date, input.timeZone).toLowerCase().replace(",", "");
+  const lines = [
+    `Hola ${firstName}, te escribimos de ${input.businessName}. Lo sentimos: tuvimos un imprevisto y no podremos atenderte el ${date} a las ${formatTime(input.startsAt, input.timeZone)}.`,
+    input.manageUrl
+      ? `Elige otro horario aquí: ${input.manageUrl}\nO respóndenos y lo coordinamos. ¡Gracias por entender!`
+      : "Respóndenos y te ayudamos a elegir otro horario. ¡Gracias por entender!",
+  ];
+  return lines.join("\n\n");
+}
+
 export function reminderMessage(input: ReminderInput): string {
   const firstName = input.customerName.trim().split(/\s+/)[0] ?? "";
   // "mañana miércoles 25 de noviembre"
