@@ -8,6 +8,7 @@ import { Logo } from "@/components/logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/field";
 import { ApiError, api } from "@/lib/api";
 import { cn, formatDateLong, formatTime, whatsappLink } from "@/lib/utils";
 
@@ -222,6 +223,8 @@ function ManagedView({ code, booking }: { code: string; booking: ManagedBooking 
         </Link>
       )}
 
+      <ConsentCard code={code} booking={booking} onSaved={onSaved} />
+
       {business.phone && (
         <a
           href={whatsappLink(
@@ -264,6 +267,65 @@ function ManagedView({ code, booking }: { code: string; booking: ManagedBooking 
         </div>
       </Dialog>
     </div>
+  );
+}
+
+/**
+ * The customer decides about reminders and visit invitations (Law 29733): they
+ * can opt out here at any time, or back in.
+ */
+function ConsentCard({
+  code,
+  booking,
+  onSaved,
+}: {
+  code: string;
+  booking: ManagedBooking;
+  onSaved: (next: ManagedBooking) => void;
+}) {
+  const [message, setMessage] = useState<string>();
+  const mutation = useMutation({
+    mutationFn: (consent: boolean) => api.setManagedConsent(code, consent),
+    onSuccess: (next) => {
+      onSaved(next);
+      setMessage(
+        next.marketingConsent
+          ? "Listo: te enviaremos recordatorios y avisos."
+          : "Listo: ya no recibirás recordatorios ni avisos de este negocio.",
+      );
+    },
+  });
+
+  return (
+    <Card className="space-y-2 p-4 text-sm">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="font-medium">Recordatorios y avisos por WhatsApp</p>
+          <p className="text-xs text-muted">Antes de tu cita y cuando te toque volver.</p>
+        </div>
+        <Switch
+          checked={booking.marketingConsent}
+          onChange={(v) => mutation.mutate(v)}
+          disabled={mutation.isPending}
+          label={`Recibir recordatorios y avisos de ${booking.business.name}`}
+        />
+      </div>
+      <p role="status" className={message ? "text-xs text-emerald-700 dark:text-emerald-300" : "sr-only"}>
+        {message}
+      </p>
+      {mutation.isError && (
+        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+          No se pudo guardar tu preferencia. Inténtalo otra vez.
+        </p>
+      )}
+      <p className="text-xs text-muted">
+        Más detalles en la{" "}
+        <a href="/privacidad" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">
+          política de privacidad
+        </a>
+        .
+      </p>
+    </Card>
   );
 }
 

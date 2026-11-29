@@ -403,6 +403,14 @@ function DetailsStep(props: {
           cuando quiera.
         </span>
       </label>
+      {/* Duty to inform (Law 29733): who uses the data and for what, before it is sent. */}
+      <p className="text-xs text-muted">
+        {business.name} usará tu nombre y celular para gestionar tu cita. Más detalles en la{" "}
+        <a href="/privacidad" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">
+          política de privacidad
+        </a>
+        .
+      </p>
 
       {depositLabel(business, service) && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">

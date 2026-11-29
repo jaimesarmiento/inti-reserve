@@ -1,14 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatPEN, localDateOf } from "@inti-reserve/shared";
-import { MessageCircle, Search } from "lucide-react";
+import { MessageCircle, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { usePanelData } from "@/components/panel/panel-context";
+import { useCanManage, usePanelData } from "@/components/panel/panel-context";
 import { PageHeader } from "@/components/panel/shell";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, StatCard } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/field";
-import { api, type CustomerSummary } from "@/lib/api";
+import { Dialog } from "@/components/ui/dialog";
+import { Input, Select, Switch } from "@/components/ui/field";
+import { ApiError, api, type CustomerSummary } from "@/lib/api";
 import { formatDateLong, whatsappLink } from "@/lib/utils";
 import { Repeat, UserPlus, Users, UserX } from "lucide-react";
 
@@ -21,6 +23,8 @@ export function CustomersPage() {
   const { data = [], isLoading } = useQuery({ queryKey: ["customers"], queryFn: api.listCustomers });
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [privacyFor, setPrivacyFor] = useState<CustomerSummary | null>(null);
+  const [notice, setNotice] = useState<string>();
   const tz = state?.business.timeZone ?? "America/Lima";
 
   const rows = useMemo(() => {
@@ -41,6 +45,9 @@ export function CustomersPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Clientes" subtitle="Historial, ausencias y permisos de contacto de cada cliente." />
+      <p role="status" className={notice ? "text-sm text-emerald-700 dark:text-emerald-300" : "sr-only"}>
+        {notice}
+      </p>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={<Users />} label="Clientes" value={data.length} />
@@ -118,7 +125,10 @@ export function CustomersPage() {
                       <CustomerBadges c={c} />
                     </td>
                     <td className="px-5 py-3 text-right">
-                      <WhatsAppButton c={c} business={state?.business.name ?? ""} />
+                      <div className="flex justify-end gap-2">
+                        <PrivacyButton c={c} onClick={() => setPrivacyFor(c)} />
+                        <WhatsAppButton c={c} business={state?.business.name ?? ""} />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -139,6 +149,7 @@ export function CustomersPage() {
                       <CustomerBadges c={c} />
                     </div>
                   </div>
+                  <PrivacyButton c={c} onClick={() => setPrivacyFor(c)} />
                   <WhatsAppButton c={c} business={state?.business.name ?? ""} />
                 </li>
               ))}
@@ -146,6 +157,135 @@ export function CustomersPage() {
           </>
         )}
       </Card>
+
+      <Dialog
+        open={privacyFor !== null}
+        onClose={() => setPrivacyFor(null)}
+        title={`Privacidad de ${privacyFor?.name ?? ""}`}
+        description="Sus permisos de contacto y sus datos personales (Ley 29733)."
+      >
+        {privacyFor && (
+          <CustomerPrivacy
+            key={privacyFor.id}
+            customer={privacyFor}
+            tz={tz}
+            onErased={(name) => {
+              setPrivacyFor(null);
+              setNotice(`Se borraron los datos personales de ${name}.`);
+            }}
+          />
+        )}
+      </Dialog>
+    </div>
+  );
+}
+
+function PrivacyButton({ c, onClick }: { c: CustomerSummary; onClick: () => void }) {
+  // The anonymous walk-in customer has no personal data to manage.
+  if (!c.phone) return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Privacidad de ${c.name}`}
+      title="Privacidad"
+      className="inline-grid size-9 place-items-center rounded-full border border-line text-muted hover:bg-hover hover:text-fg"
+    >
+      <ShieldCheck className="size-4" />
+    </button>
+  );
+}
+
+/**
+ * A customer's consent and their right to erasure. Anyone on the team can
+ * record that they asked to stop receiving messages; only owner and admin can
+ * erase their data.
+ */
+function CustomerPrivacy({
+  customer,
+  tz,
+  onErased,
+}: {
+  customer: CustomerSummary;
+  tz: string;
+  onErased: (name: string) => void;
+}) {
+  const qc = useQueryClient();
+  const canManage = useCanManage();
+  const [consent, setConsent] = useState(customer.marketingConsent);
+  const [consentAt, setConsentAt] = useState(customer.consentAt);
+  const [confirming, setConfirming] = useState(false);
+
+  const consentMutation = useMutation({
+    mutationFn: (v: boolean) => api.setCustomerConsent(customer.id, v),
+    onSuccess: (c) => {
+      setConsent(c.marketingConsent);
+      setConsentAt(c.consentAt);
+      void qc.invalidateQueries();
+    },
+  });
+  const erase = useMutation({
+    mutationFn: () => api.eraseCustomer(customer.id),
+    onSuccess: () => {
+      void qc.invalidateQueries();
+      onErased(customer.name);
+    },
+  });
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-4 rounded-2xl border border-line p-4">
+        <div className="text-sm">
+          <p className="font-medium">Recordatorios y avisos por WhatsApp</p>
+          <p className="text-xs text-muted">
+            {consent && consentAt
+              ? `Aceptó el ${formatDateLong(localDateOf(Date.parse(consentAt), tz), tz).toLowerCase()}.`
+              : consent
+                ? "Aceptó recibirlos."
+                : "No ha dado su permiso. Desactívalo si te pide no recibir más mensajes."}
+          </p>
+        </div>
+        <Switch
+          checked={consent}
+          onChange={(v) => consentMutation.mutate(v)}
+          disabled={consentMutation.isPending}
+          label={`${customer.name} recibe recordatorios y avisos`}
+        />
+      </div>
+      {consentMutation.isError && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          No se pudo guardar el permiso.
+        </p>
+      )}
+
+      {canManage && (
+        <div className="space-y-3 rounded-2xl border border-red-200 p-4 text-sm dark:border-red-400/30">
+          <p className="font-medium">Borrar datos personales</p>
+          <p className="text-muted">
+            Si te lo pide, se borran su nombre y su celular. Sus visitas pasadas quedan como «Cliente de paso» para tus
+            estadísticas. No se puede deshacer.
+          </p>
+          {erase.isError && (
+            <p role="alert" className="text-red-600 dark:text-red-400">
+              {erase.error instanceof ApiError ? erase.error.message : "No se pudieron borrar los datos."}
+            </p>
+          )}
+          {confirming ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="danger" onClick={() => erase.mutate()} disabled={erase.isPending}>
+                {erase.isPending ? "Borrando…" : `Sí, borrar los datos de ${customer.name}`}
+              </Button>
+              <Button variant="outline" onClick={() => setConfirming(false)}>
+                No, mantenerlos
+              </Button>
+            </div>
+          ) : (
+            <Button variant="danger-soft" onClick={() => setConfirming(true)}>
+              <Trash2 /> Borrar datos
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

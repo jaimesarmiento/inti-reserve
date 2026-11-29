@@ -1,6 +1,7 @@
 import type {
   Booking,
   Business,
+  Customer,
   InvitationPreview,
   ManagedBooking,
   PendingInvitation,
@@ -37,6 +38,13 @@ export const realApi: DataApi = {
   rescheduleManagedBooking: async (code, startsAt) =>
     (await http<{ booking: ManagedBooking }>("POST", `/bookings/${encodeURIComponent(code)}/reschedule`, { startsAt }))
       .booking,
+
+  setManagedConsent: async (code, marketingConsent) =>
+    (
+      await http<{ booking: ManagedBooking }>("POST", `/bookings/${encodeURIComponent(code)}/consent`, {
+        marketingConsent,
+      })
+    ).booking,
 
   // ---- Panel: agenda ----
   getDashboard: async (): Promise<PanelState> => {
@@ -75,6 +83,11 @@ export const realApi: DataApi = {
     (await http<{ suggestions: RebookSuggestion[] }>("GET", `/panel/rebook${qs({ windowDays })}`)).suggestions,
 
   listCustomers: async () => (await http<{ customers: CustomerSummary[] }>("GET", "/panel/customers")).customers,
+
+  setCustomerConsent: async (id, marketingConsent) =>
+    (await http<{ customer: Customer }>("PATCH", `/panel/customers/${id}/consent`, { marketingConsent })).customer,
+
+  eraseCustomer: (id) => http<void>("DELETE", `/panel/customers/${id}`),
 
   // ---- Panel: configuration ----
   updateBusiness: async (input) => (await http<{ business: Business }>("PATCH", "/panel/business", input)).business,
