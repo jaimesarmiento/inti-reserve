@@ -1,11 +1,11 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import { daysBetween, localDateOf, localDateSchema, type ManagedBooking } from "@inti-reserve/shared";
+import { consentSchema, daysBetween, localDateOf, localDateSchema, type ManagedBooking } from "@inti-reserve/shared";
 import { staffSlotsForDay } from "../availability";
 import { isOverlapError, rescheduleBooking } from "../bookings";
 import { db, withTenant, type Tx } from "../db/client";
-import { bookings, businesses, services, staff } from "../db/schema";
+import { bookings, businesses, customers, services, staff } from "../db/schema";
 import { readBookingCode } from "../lib/booking-links";
 import { validate } from "../lib/validate";
 import { expireUnpaidDeposits } from "../deposits";
@@ -34,8 +34,14 @@ async function resolve(code: string): Promise<Loaded | null> {
 async function view(tx: Tx, business: BusinessRow, bookingId: string): Promise<ManagedBooking | null> {
   await expireUnpaidDeposits(tx);
   const [row] = await tx
-    .select({ booking: bookings, serviceName: services.name, staffName: staff.name })
+    .select({
+      booking: bookings,
+      serviceName: services.name,
+      staffName: staff.name,
+      marketingConsent: customers.marketingConsent,
+    })
     .from(bookings)
+    .innerJoin(customers, eq(customers.id, bookings.customerId))
     .innerJoin(services, eq(services.id, bookings.serviceId))
     .innerJoin(staff, eq(staff.id, bookings.staffId))
     .where(eq(bookings.id, bookingId));
@@ -52,6 +58,7 @@ async function view(tx: Tx, business: BusinessRow, bookingId: string): Promise<M
     depositPaid: b.depositPaid,
     depositDueAt: b.depositDueAt?.toISOString() ?? null,
     canChange: (b.status === "confirmed" || b.status === "pending_deposit") && b.startsAt.getTime() > Date.now(),
+    marketingConsent: row.marketingConsent,
     business: {
       name: business.name,
       slug: business.slug,
@@ -91,6 +98,27 @@ manageRoutes.get("/:code/availability", validate("query", z.object({ date: local
   });
   if (!slots) return c.json({ error: "Enlace no válido" }, 404);
   return c.json({ date, slots });
+});
+
+/** The customer opts in or out of reminders and visit invitations from their link. */
+manageRoutes.post("/:code/consent", validate("json", consentSchema), async (c) => {
+  const found = await resolve(c.req.param("code"));
+  if (!found) return c.json({ error: "Enlace no válido" }, 404);
+  const { business, bookingId } = found;
+  const { marketingConsent } = c.req.valid("json");
+  const booking = await withTenant(business.id, async (tx) => {
+    const [b] = await tx.select({ customerId: bookings.customerId }).from(bookings).where(eq(bookings.id, bookingId));
+    if (!b) return null;
+    await tx
+      .update(customers)
+      .set({
+        marketingConsent,
+        consentAt: marketingConsent ? sql`coalesce(${customers.consentAt}, now())` : null,
+      })
+      .where(eq(customers.id, b.customerId));
+    return view(tx, business, bookingId);
+  });
+  return booking ? c.json({ booking }) : c.json({ error: "Enlace no válido" }, 404);
 });
 
 manageRoutes.post("/:code/cancel", async (c) => {
