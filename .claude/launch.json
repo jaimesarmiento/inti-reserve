@@ -12,6 +12,22 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@inti-reserve/api", "dev"],
       "port": 3000
+    },
+    {
+      "name": "web-demo",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@inti-reserve/web",
+        "exec",
+        "vite",
+        "--mode",
+        "demo",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
     }
   ]
 }

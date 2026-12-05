@@ -16,7 +16,7 @@
     "db:up": "docker compose up -d db",
     "db:migrate": "pnpm --filter @inti-reserve/api db:migrate",
     "db:setup": "psql -U postgres -h localhost -f scripts/db-setup.sql",
-    "deploy:web": "pnpm --filter @inti-reserve/web build && wrangler pages deploy apps/web/dist --project-name inti-reserve --branch main",
+    "deploy:demo": "pnpm --filter @inti-reserve/web build:demo && wrangler pages deploy apps/web/dist --project-name inti-reserve-demo --branch main",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
