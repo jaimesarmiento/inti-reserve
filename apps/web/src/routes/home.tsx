@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { DEMO_ONLY } from "@/lib/mode";
 import { CalendarCheck, LogIn, Play, Repeat, ShieldCheck, Store } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { buttonVariants } from "@/components/ui/button";
@@ -27,9 +28,11 @@ export function HomePage() {
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-5 py-8">
       <header className="flex items-center justify-between gap-3">
         <Logo />
-        <Link to="/entrar" search={{}} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-          <LogIn /> Entrar
-        </Link>
+        {!DEMO_ONLY && (
+          <Link to="/entrar" search={{}} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            <LogIn /> Entrar
+          </Link>
+        )}
       </header>
 
       <main className="flex flex-1 flex-col justify-center gap-10 py-12">
@@ -45,12 +48,29 @@ export function HomePage() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Link to="/registro" className={buttonVariants({ variant: "brand", size: "lg" })}>
-            <Store /> Crear mi negocio
-          </Link>
-          <Link to="/demo" className={buttonVariants({ variant: "outline", size: "lg" })}>
-            <Play /> Probar la demo
-          </Link>
+          {DEMO_ONLY ? (
+            <>
+              <Link to="/demo" className={buttonVariants({ variant: "brand", size: "lg" })}>
+                <Play /> Ver el panel del negocio
+              </Link>
+              <Link
+                to="/$slug"
+                params={{ slug: "barberia-inti" }}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                <Store /> Reservar como cliente
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/registro" className={buttonVariants({ variant: "brand", size: "lg" })}>
+                <Store /> Crear mi negocio
+              </Link>
+              <Link to="/demo" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                <Play /> Probar la demo
+              </Link>
+            </>
+          )}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">

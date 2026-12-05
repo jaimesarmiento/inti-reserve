@@ -14,7 +14,7 @@ import { createRoot } from "react-dom/client";
 // Direct import (not from lib/api) so the public page loads neither the demo nor the panel.
 import { accountApi } from "./lib/api/real";
 import { ApiError, UnauthorizedError } from "./lib/api/types";
-import { isDemo, setDemo } from "./lib/mode";
+import { DEMO_ONLY, isDemo, setDemo } from "./lib/mode";
 import { applyTheme } from "./lib/theme";
 import type { AgendaSearch, AgendaView } from "./routes/panel/agenda";
 import "./index.css";
@@ -55,6 +55,13 @@ async function requireBusinessAccount(queryClient: QueryClient, href: string) {
   }
 }
 
+/**
+ * Screens that need a real account. The demo-only build has no backend, so it
+ * shows a notice there instead (and never downloads those screens).
+ */
+const DemoOnlyScreen = lazyRouteComponent(() => import("./routes/demo-only"), "DemoOnlyPage");
+const accountScreen = <C,>(real: C): C => (DEMO_ONLY ? (DemoOnlyScreen as C) : real);
+
 const rootRoute = createRootRouteWithContext<RouterContext>()({ component: () => <Outlet /> });
 
 const indexRoute = createRoute({
@@ -79,32 +86,33 @@ const loginRoute = createRoute({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
     redirect: typeof s.redirect === "string" ? s.redirect : undefined,
   }),
-  component: lazyRouteComponent(() => import("./routes/auth"), "LoginPage"),
+  component: accountScreen(lazyRouteComponent(() => import("./routes/auth"), "LoginPage")),
 });
 
 const signupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/registro",
-  component: lazyRouteComponent(() => import("./routes/auth"), "SignupPage"),
+  component: accountScreen(lazyRouteComponent(() => import("./routes/auth"), "SignupPage")),
 });
 
 const forgotPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/recuperar",
-  component: lazyRouteComponent(() => import("./routes/password"), "ForgotPasswordPage"),
+  component: accountScreen(lazyRouteComponent(() => import("./routes/password"), "ForgotPasswordPage")),
 });
 
 /** The token arrives in the fragment (#token=…), never in the path or query. */
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/nueva-clave",
-  component: lazyRouteComponent(() => import("./routes/password"), "ResetPasswordPage"),
+  component: accountScreen(lazyRouteComponent(() => import("./routes/password"), "ResetPasswordPage")),
 });
 
 const onboardingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/alta",
   beforeLoad: async ({ context, location }) => {
+    if (DEMO_ONLY) return;
     setDemo(false);
     try {
       const me = await context.queryClient.ensureQueryData({ queryKey: ["me"], queryFn: accountApi.me });
@@ -115,7 +123,7 @@ const onboardingRoute = createRoute({
       throw err;
     }
   },
-  component: lazyRouteComponent(() => import("./routes/auth"), "OnboardingPage"),
+  component: accountScreen(lazyRouteComponent(() => import("./routes/auth"), "OnboardingPage")),
 });
 
 /** /demo turns on the simulated data and opens the panel, without an account. */
@@ -139,7 +147,7 @@ const invitationRoute = createRoute({
       context.queryClient.clear();
     }
   },
-  component: lazyRouteComponent(() => import("./routes/invitation"), "InvitationPage"),
+  component: accountScreen(lazyRouteComponent(() => import("./routes/invitation"), "InvitationPage")),
 });
 
 const VIEWS: AgendaView[] = ["day", "week", "month", "list"];

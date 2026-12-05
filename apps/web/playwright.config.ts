@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4173;
+/** The demo-only build (public portfolio demo, no backend), served apart. */
+const DEMO_ONLY_PORT = 4174;
+const DEMO_ONLY_SPEC = /demo-only.spec.ts/;
 const CI = !!process.env.CI;
 
 /**
@@ -21,10 +24,26 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    {
+      name: "desktop",
+      testIgnore: DEMO_ONLY_SPEC,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    { name: "mobile", testIgnore: DEMO_ONLY_SPEC, use: { ...devices["Pixel 7"] } },
+    {
+      name: "demo-only",
+      testMatch: DEMO_ONLY_SPEC,
+      use: { ...devices["Pixel 7"], baseURL: `http://localhost:${DEMO_ONLY_PORT}` },
+    },
   ],
   webServer: [
+    {
+      // Built like the public deployment (vite build --mode demo) and served as static files.
+      command: `pnpm exec vite build --mode demo --outDir dist-demo && pnpm exec vite preview --outDir dist-demo --port ${DEMO_ONLY_PORT} --strictPort`,
+      url: `http://localhost:${DEMO_ONLY_PORT}`,
+      reuseExistingServer: !CI,
+      timeout: 120_000,
+    },
     {
       // Own port so it does not clash with `pnpm dev` (5173). Vite proxies /api to :3000.
       command: `pnpm exec vite --port ${PORT} --strictPort`,

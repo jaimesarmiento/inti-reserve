@@ -28,7 +28,7 @@ import { Select } from "@/components/ui/field";
 import { api, resetDemoData } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { selectBusiness } from "@/lib/business";
-import { isDemo, setDemo } from "@/lib/mode";
+import { DEMO_ONLY, isDemo, setDemo } from "@/lib/mode";
 import { setPalette, setThemeMode, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { PanelProvider, useAccount, useMembership, usePanelData, useRole } from "./panel-context";
@@ -309,17 +309,20 @@ function SessionActions({ itemClass, onDone }: { itemClass: string; onDone?: () 
         >
           <RotateCcw /> <span className="flex-1 text-left">Reiniciar datos demo</span>
         </button>
-        <button
-          className={itemClass}
-          onClick={() => {
-            setDemo(false);
-            qc.clear();
-            onDone?.();
-            void navigate({ to: "/" });
-          }}
-        >
-          <LogOut /> <span className="flex-1 text-left">Salir del demo</span>
-        </button>
+        {/* The demo-only build has nothing else to go to. */}
+        {!DEMO_ONLY && (
+          <button
+            className={itemClass}
+            onClick={() => {
+              setDemo(false);
+              qc.clear();
+              onDone?.();
+              void navigate({ to: "/" });
+            }}
+          >
+            <LogOut /> <span className="flex-1 text-left">Salir del demo</span>
+          </button>
+        )}
       </>
     );
   }
@@ -347,9 +350,11 @@ function DemoBanner() {
       className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-inverse px-4 py-2 text-center text-sm text-inverse-fg"
     >
       <span>Estás viendo un negocio de ejemplo. Los cambios se guardan solo en este navegador.</span>
-      <Link to="/registro" className="font-semibold text-brand underline underline-offset-2 dark:text-inverse-fg">
-        Crear mi negocio
-      </Link>
+      {!DEMO_ONLY && (
+        <Link to="/registro" className="font-semibold text-brand underline underline-offset-2 dark:text-inverse-fg">
+          Crear mi negocio
+        </Link>
+      )}
     </div>
   );
 }
