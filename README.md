@@ -46,6 +46,12 @@ Working end to end: a business signs up, sets up services and working hours, sha
 - **Price frozen at booking time:** changing a service's price does not alter past bookings.
 - **Explicit consent** (Peru's Law 29733): the notifications checkbox is unchecked by default and rebooking suggestions only include customers who opted in.
 
+## Public demo
+
+The same code builds a backend-less demo for the portfolio: `pnpm --filter @inti-reserve/web build:demo` (`vite build --mode demo`, which reads `apps/web/.env.demo`). It always uses the simulated data; sign-in, sign-up, password recovery and invitations show a "Disponible en la versión completa" notice. The regular build, used for the pilot, is unaffected.
+
+Publish it to Cloudflare Pages (project `inti-reserve-demo`) with `pnpm deploy:demo`; the first time, Wrangler asks you to sign in to Cloudflare. To try it locally: `pnpm --filter @inti-reserve/web exec vite --mode demo`.
+
 ## Development
 
 Requirements: Node 22+ and pnpm (`npm i -g pnpm`).
