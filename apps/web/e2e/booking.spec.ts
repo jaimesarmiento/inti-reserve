@@ -65,6 +65,7 @@ test.describe("Public booking page", () => {
 
     await expect(page.getByRole("heading", { name: "¡Casi listo!" })).toBeVisible();
     await expect(page.getByText(/Paga el adelanto de S\/\s?10\.00/)).toBeVisible();
+    await expect(page.getByText("Esto es una demostración: no hagas ningún pago.")).toBeVisible();
     await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", /^https:\/\/wa\.me\/51/);
   });
 

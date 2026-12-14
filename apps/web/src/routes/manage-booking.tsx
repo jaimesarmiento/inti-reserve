@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/field";
 import { ApiError, api } from "@/lib/api";
+import { isDemo } from "@/lib/mode";
 import { cn, formatDateLong, formatTime, whatsappLink } from "@/lib/utils";
 
 /**
@@ -141,6 +142,7 @@ function ManagedView({ code, booking }: { code: string; booking: ManagedBooking 
 
       {booking.status === "pending_deposit" && business.yapeNumber && (
         <Card className="space-y-1 border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
+          {isDemo() && <p className="font-semibold">Esto es una demostración: no hagas ningún pago.</p>}
           <p className="font-semibold">Falta tu adelanto de {formatPEN(booking.depositCents)}</p>
           <p>
             Yapea al <strong>{business.yapeNumber}</strong> y envía la captura por WhatsApp

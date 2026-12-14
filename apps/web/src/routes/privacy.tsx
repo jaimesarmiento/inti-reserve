@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { DEMO_ONLY } from "@/lib/mode";
 
 /** Date of the current version of the policy (shown to readers). */
 const UPDATED = "29 de noviembre de 2026";
@@ -22,6 +23,12 @@ export function PrivacyPage() {
       <main className="mt-10 flex-1">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Política de privacidad</h1>
         <p className="mt-2 text-sm text-muted">Última actualización: {UPDATED}</p>
+        {DEMO_ONLY && (
+          <p role="note" className="mt-6 rounded-2xl border border-line bg-soft px-4 py-3 text-sm">
+            <strong>Este es un texto de ejemplo.</strong> Estás en una demostración con un negocio ficticio: lo que
+            escribas se guarda solo en tu navegador y no se envía a ningún servidor.
+          </p>
+        )}
         <p className="mt-6 leading-relaxed">
           Cuando reservas en un negocio que usa Inti Reserve, compartes algunos datos para que puedan atenderte. Aquí te
           contamos cuáles son, para qué se usan y cómo puedes decidir sobre ellos, según la Ley N.° 29733 de Protección

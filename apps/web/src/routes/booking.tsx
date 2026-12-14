@@ -1,3 +1,4 @@
+import { isDemo } from "@/lib/mode";
 import { useNow } from "@/lib/use-now";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
@@ -498,6 +499,7 @@ function DoneStep({
 
       {needsDeposit && business.yapeNumber && (
         <Card className="space-y-1 border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
+          {isDemo() && <p className="font-semibold">Esto es una demostración: no hagas ningún pago.</p>}
           <p className="font-semibold">Paga el adelanto de {formatPEN(booking.depositCents)}</p>
           <p>
             Yapea al <strong>{business.yapeNumber}</strong> a nombre de {business.name} y envía la captura por WhatsApp.

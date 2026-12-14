@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { DEMO_ONLY } from "./mode";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -30,7 +31,9 @@ export function formatTime(iso: string | number, timeZone: string): string {
 }
 
 export function whatsappLink(phoneE164: string, text: string): string {
-  return `https://wa.me/${phoneE164.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+  // The public demo's made-up numbers may belong to real people: never address them.
+  const phone = DEMO_ONLY ? "" : phoneE164.replace(/\D/g, "");
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
 export function initials(name: string): string {
