@@ -4,5 +4,5 @@ packages:
 
 allowBuilds:
   esbuild: true
-  # wrangler is only used to publish to Cloudflare Pages; it does not need to build workerd.
+  # wrangler is only used to publish the demo to Cloudflare; it does not need to build workerd.
   workerd: false

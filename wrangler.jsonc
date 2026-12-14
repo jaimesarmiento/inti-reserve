@@ -1,0 +1,17 @@
+{
+  // Public portfolio demo: the demo-only build (see "Public demo" in README.md) as
+  // Cloudflare Workers static assets, with no Worker script and no backend.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "inti-reserve-demo",
+  "compatibility_date": "2026-11-01",
+  // Custom domain: Cloudflare creates the DNS record and the HTTPS certificate.
+  "routes": [{ "pattern": "inti.jaimesarmiento.dev", "custom_domain": true }],
+  // Served only at its domain: no duplicate *.workers.dev addresses.
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./apps/web/dist",
+    // Client-side routes (/panel/agenda, /barberia-inti…) are served by index.html.
+    "not_found_handling": "single-page-application",
+  },
+}

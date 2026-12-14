@@ -6,6 +6,7 @@ import * as schema from "./db/schema";
 import { RESET_PASSWORD_TTL_MINUTES, passwordResetEmail } from "./lib/emails";
 import { sendEmail } from "./lib/mailer";
 import { webOrigins } from "./lib/origins";
+import { signingSecret } from "./lib/secrets";
 
 /**
  * Reset link on the web app, for the origin the request came from when it is
@@ -30,8 +31,7 @@ export const auth = betterAuth({
   appName: "Inti Reserve",
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
   basePath: "/api/auth",
-  // Development and tests use a fixed secret; production must define its own.
-  secret: process.env.BETTER_AUTH_SECRET ?? "dev-secret-solo-para-desarrollo-local-0000",
+  secret: signingSecret(["BETTER_AUTH_SECRET"]),
   trustedOrigins: webOrigins,
   database: drizzleAdapter(db, {
     provider: "pg",
