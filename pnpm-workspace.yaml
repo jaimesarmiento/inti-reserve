@@ -6,3 +6,8 @@ allowBuilds:
   esbuild: true
   # wrangler is only used to publish the demo to Cloudflare; it does not need to build workerd.
   workerd: false
+
+overrides:
+  # drizzle-kit still pulls this unmaintained loader, pinned to an esbuild with GHSA-67mh-4wv8-2f99.
+  # Remove it once drizzle-kit drops @esbuild-kit.
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
