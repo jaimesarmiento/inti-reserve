@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { signingSecret } from "./secrets";
 
 /**
  * Links that let a customer see, cancel or reschedule their own booking
@@ -11,9 +12,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * tenant transaction (RLS) before reading the booking.
  */
 
-// Development and tests use a fixed secret; production must define its own.
-const SECRET =
-  process.env.BOOKING_LINK_SECRET ?? process.env.BETTER_AUTH_SECRET ?? "dev-secret-solo-para-desarrollo-local-0000";
+const SECRET = signingSecret(["BOOKING_LINK_SECRET", "BETTER_AUTH_SECRET"]);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PART = 22; // a 16-byte value in base64url, without padding
