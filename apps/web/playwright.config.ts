@@ -63,10 +63,13 @@ export default defineConfig({
             timeout: 60_000,
             // The API must trust the tests' origin (besides the development one).
             // Emails stay in memory so the tests can open their links.
+            // Test mode, like the API's integration tests: every request comes from the same machine,
+            // so the sign-in rate limit would otherwise answer 429 when the flows run quickly.
             env: {
               PORT: "3000",
               WEB_ORIGIN: `http://localhost:${PORT},http://localhost:5173`,
               MAIL_TRANSPORT: "memory",
+              NODE_ENV: "test",
             },
           },
         ]

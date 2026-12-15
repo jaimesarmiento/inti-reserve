@@ -26,6 +26,11 @@ export interface DemoState {
   timeOff: TimeOff[];
   /** Pending team invitations (missing in data saved by older demo versions). */
   invitations?: PendingInvitation[];
+  /**
+   * Local day the sample data was generated for. Every date is relative to it,
+   * so the demo regenerates the data on a later day (missing in older saves).
+   */
+  seededOn?: string;
 }
 
 const TZ = "America/Lima";
@@ -224,5 +229,5 @@ export function createDemoState(now = Date.now()): DemoState {
     block("stf-carlos", 4, 0, 24 * 60, "Día libre"),
   ];
 
-  return { business, services, staff, customers, bookings, timeOff, invitations: [] };
+  return { business, services, staff, customers, bookings, timeOff, invitations: [], seededOn: today };
 }
