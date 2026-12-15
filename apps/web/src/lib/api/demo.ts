@@ -54,11 +54,20 @@ import {
 const STORAGE_KEY = "inti-reserve:demo:v7";
 const latency = () => new Promise((r) => setTimeout(r, 120 + Math.random() * 180));
 
+/**
+ * The visitor's sample data. It is built around the day it was generated
+ * ("a booking today at 10:00"), so on a later day it would show an empty
+ * agenda and past bookings still pending: it is regenerated each local day.
+ * A visitor's changes last for the day they make them.
+ */
 function load(): DemoState {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (raw) {
     try {
-      return expireUnpaidDeposits(JSON.parse(raw) as DemoState);
+      const saved = JSON.parse(raw) as DemoState;
+      if (saved.seededOn === localDateOf(Date.now(), saved.business.timeZone)) {
+        return expireUnpaidDeposits(saved);
+      }
     } catch {
       /* corrupted data: regenerate it */
     }
