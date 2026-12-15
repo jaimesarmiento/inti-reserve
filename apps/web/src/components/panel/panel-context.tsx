@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Booking, StaffRole, UpdateBookingInput } from "@inti-reserve/shared";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { announce, ensureAnnouncer } from "@/lib/announce";
 import { accountApi, api, type PanelState } from "@/lib/api";
 import { selectedBusinessId } from "@/lib/business";
 import { isDemo } from "@/lib/mode";
@@ -52,8 +53,32 @@ export function useUpdateBooking() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...patch }: { id: string } & UpdateBookingInput) => api.updateBooking(id, patch),
-    onSuccess: () => void qc.invalidateQueries(),
+    onSuccess: (_, patch) => {
+      void qc.invalidateQueries();
+      announce(bookingUpdateMessage(patch));
+    },
+    onError: () => announce("No se pudo actualizar la cita. Inténtalo otra vez."),
   });
+}
+
+/** What a booking change did, for screen readers (the buttons give no other feedback). */
+export function bookingUpdateMessage(patch: UpdateBookingInput): string {
+  if (patch.depositPaid === true) return "Adelanto recibido: la cita quedó confirmada.";
+  if (patch.depositPaid === false) return "Adelanto marcado como pendiente.";
+  if (patch.reminded === true) return "Recordatorio marcado como enviado.";
+  if (patch.reminded === false) return "Recordatorio marcado como no enviado.";
+  switch (patch.status) {
+    case "cancelled":
+      return "Cita cancelada.";
+    case "completed":
+      return "Cita marcada como atendida.";
+    case "no_show":
+      return "Cita marcada como ausencia.";
+    case "confirmed":
+      return "Cita confirmada.";
+    default:
+      return "Cita actualizada.";
+  }
 }
 
 interface PanelActions {
@@ -81,6 +106,8 @@ export function PanelProvider({ children }: { children: ReactNode }) {
   const [details, setDetails] = useState<Booking | null>(null);
   const [walkIn, setWalkIn] = useState(false);
   const [block, setBlock] = useState<BlockTimeIntent | null>(null);
+  // The live region must exist before the first message to be announced.
+  useEffect(ensureAnnouncer, []);
 
   const actions = useMemo<PanelActions>(
     () => ({

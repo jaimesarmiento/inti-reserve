@@ -50,6 +50,10 @@ test.describe("Panel: flows", () => {
 
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("button", { name: /Luis Quispe/ })).toBeVisible();
+    // Screen readers hear the result even though the dialog is gone.
+    await expect(page.locator("#app-announcer")).toHaveText(
+      /^Cita creada para Luis Quispe, el martes, 24 de noviembre a las 3:00 p\. m\.$/,
+    );
   });
 
   test("Esc closes the dialog and returns focus", async ({ page, isMobile }) => {

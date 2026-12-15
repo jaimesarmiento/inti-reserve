@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
+import { resetAnnouncer } from "@/lib/announce";
 import { setDemo } from "@/lib/mode";
 
 // Component tests use the demo data (no network); the real client is tested
@@ -8,6 +9,7 @@ import { setDemo } from "@/lib/mode";
 beforeEach(() => setDemo(true));
 
 afterEach(() => {
+  resetAnnouncer();
   cleanup();
   localStorage.clear();
 });
