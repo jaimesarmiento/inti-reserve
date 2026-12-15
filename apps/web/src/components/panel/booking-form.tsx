@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
+import { announce } from "@/lib/announce";
 import { ConflictError, api } from "@/lib/api";
 import { formatDateLong, formatTime } from "@/lib/utils";
 import { useLookups, usePanelData } from "./panel-context";
@@ -101,8 +102,11 @@ function FormBody({ intent, onDone }: { intent: BookingFormIntent; onDone: () =>
             customer: { name, phone, marketingConsent: consent },
             waiveDeposit,
           }),
-    onSuccess: () => {
+    onSuccess: (booking) => {
       void qc.invalidateQueries();
+      const when = `${formatDateLong(localDateOf(Date.parse(booking.startsAt), tz), tz).toLowerCase()} a las ${formatTime(booking.startsAt, tz)}`;
+      // No final period: the time already ends in one ("3:00 p. m.").
+      announce(editing ? `Cita reprogramada para el ${when}` : `Cita creada para ${name.trim()}, el ${when}`);
       onDone();
     },
     onError: (err) => {

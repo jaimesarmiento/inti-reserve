@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Switch, centsToInput, parseSoles } from "@/components/ui/field";
 import { api } from "@/lib/api";
+import { announce } from "@/lib/announce";
 import { cn } from "@/lib/utils";
 
 type Editing = { service?: Service } | null;
@@ -23,7 +24,14 @@ export function ServicesPage() {
 
   const toggle = useMutation({
     mutationFn: (s: Service) => api.saveService(s.id, { ...s, active: !s.active }),
-    onSuccess: () => void qc.invalidateQueries(),
+    onSuccess: (_, s) => {
+      void qc.invalidateQueries();
+      announce(
+        s.active
+          ? `${s.name} ya no se muestra en tu página de reservas.`
+          : `${s.name} ahora se muestra en tu página de reservas.`,
+      );
+    },
   });
 
   if (!state) return null;
@@ -158,8 +166,9 @@ function ServiceForm({ service, onDone }: { service?: Service; onDone: () => voi
 
   const mutation = useMutation({
     mutationFn: (input: Parameters<typeof api.saveService>[1]) => api.saveService(service?.id, input),
-    onSuccess: () => {
+    onSuccess: (_, input) => {
       void qc.invalidateQueries();
+      announce(service ? `Servicio ${input.name} guardado.` : `Servicio ${input.name} creado.`);
       onDone();
     },
   });

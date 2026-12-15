@@ -44,6 +44,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { ApiError, api, type PanelStaff } from "@/lib/api";
+import { announce } from "@/lib/announce";
 import { isDemo } from "@/lib/mode";
 import { cn, formatDateLong, formatTime } from "@/lib/utils";
 
@@ -85,11 +86,18 @@ export function TeamPage() {
   });
   const revoke = useMutation({
     mutationFn: api.revokeInvitation,
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["invitations"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["invitations"] });
+      announce("Invitación cancelada: el enlace ya no funciona.");
+    },
   });
   const reactivate = useMutation({
     mutationFn: (staffId: string) => api.setStaffActive(staffId, true),
-    onSuccess: () => void qc.invalidateQueries(),
+    onSuccess: (_, staffId) => {
+      void qc.invalidateQueries();
+      const name = state?.staff.find((s) => s.id === staffId)?.name;
+      announce(`${name ?? "Profesional"} reactivado: vuelve a recibir reservas.`);
+    },
   });
 
   if (!state) return null;
@@ -267,6 +275,7 @@ function HoursEditor({ member, readOnly }: { member: StaffMember; readOnly: bool
     mutationFn: () => api.saveStaff(member.id, { ...member, weeklyHours: hours }),
     onSuccess: () => {
       setSaved(true);
+      announce(`Horario de ${member.name} guardado.`);
       void qc.invalidateQueries();
     },
   });
@@ -395,7 +404,10 @@ function TimeOffList({
   const qc = useQueryClient();
   const remove = useMutation({
     mutationFn: (id: string) => api.deleteTimeOff(id),
-    onSuccess: () => void qc.invalidateQueries(),
+    onSuccess: () => {
+      void qc.invalidateQueries();
+      announce("Descanso eliminado: ese tiempo vuelve a ofrecerse para reservas.");
+    },
   });
   const now = useNow();
   const upcoming = timeOff
@@ -476,7 +488,10 @@ function TimeOffForm({ member, tz, onDone }: { member: StaffMember; tz: string; 
     onSuccess: (r) => {
       void qc.invalidateQueries();
       if (r.affected.length > 0) setAffected(r.affected);
-      else onDone();
+      else {
+        announce(`Descanso de ${member.name} guardado.`);
+        onDone();
+      }
     },
   });
 
@@ -558,8 +573,9 @@ function StaffForm({ member, onDone }: { member?: StaffMember; onDone: () => voi
 
   const mutation = useMutation({
     mutationFn: (input: Parameters<typeof api.saveStaff>[1]) => api.saveStaff(member?.id, input),
-    onSuccess: () => {
+    onSuccess: (_, input) => {
       void qc.invalidateQueries();
+      announce(member ? `Datos de ${input.name} guardados.` : `${input.name} agregado al equipo.`);
       onDone();
     },
   });

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
+import { announce } from "@/lib/announce";
 import { ApiError, api, type PanelStaff } from "@/lib/api";
 import { useNow } from "@/lib/use-now";
 import { cn, formatTime } from "@/lib/utils";
@@ -113,6 +114,8 @@ function WalkInBody({ onDone }: { onDone: () => void }) {
       }),
     onSuccess: () => {
       void qc.invalidateQueries();
+      const who = lookups.staff.get(staffId)?.name;
+      announce(`Atención registrada${who ? `: ${who} atiende ahora` : ""}.`);
       onDone();
     },
   });

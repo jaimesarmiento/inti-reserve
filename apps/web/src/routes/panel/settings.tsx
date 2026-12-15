@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { ApiError, ConflictError, api } from "@/lib/api";
+import { announce } from "@/lib/announce";
 
 const DEPOSIT_POLICY_OPTIONS: { value: DepositPolicy; label: string; hint: string }[] = [
   {
@@ -70,6 +71,7 @@ function SettingsForm({ business }: { business: Business }) {
     mutationFn: api.updateBusiness,
     onSuccess: () => {
       setSaved(true);
+      announce("Cambios guardados.");
       void qc.invalidateQueries();
     },
     onError: (err) => {
