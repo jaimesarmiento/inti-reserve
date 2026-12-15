@@ -27,7 +27,7 @@ A portfolio project, built as a real product: multi-tenant API, database-level g
 - **Tenant isolation in three layers:** filtered queries, composite foreign keys and forced Row Level Security.
 - **Signed customer links.** Rescheduling without an account uses an HMAC code that stores nothing; invitation and reset tokens are stored only as hashes.
 - **One set of rules, two runtimes.** Availability, deposits and rebooking are pure functions shared by the API and the browser demo.
-- **Accessibility as a test.** axe audits the screens (WCAG 2.2 AA) in light and dark mode, on desktop and mobile, in CI.
+- **Accessibility as a test.** axe audits the screens (WCAG 2.2 AA) in light and dark mode, on desktop and mobile, in CI, actions are announced to screen readers, and a [manual screen reader checklist](docs/screen-reader-review.md) covers what tools cannot.
 
 More detail in [Technical decisions](docs/architecture.md).
 
