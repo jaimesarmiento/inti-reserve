@@ -57,7 +57,10 @@ Works end to end against the real API and Postgres. Only the demo is deployed; a
 
 The same code builds a backend-less demo: `vite build --mode demo` (reads `apps/web/.env.demo`). It always uses the simulated data, and screens that need an account show a notice instead. The regular build is unaffected.
 
-`pnpm deploy:demo` builds it and publishes it to Cloudflare as static assets at `inti.jaimesarmiento.dev` (see `wrangler.jsonc`). To try it locally: `pnpm --filter @inti-reserve/web exec vite --mode demo`.
+- **Data:** a sample barbershop generated in the visitor's browser and stored in `localStorage`. Its dates are relative to the day it is generated, so it is regenerated each day: the agenda is always current, and a visitor's changes last for that day.
+- **Publishing:** every merge to `main` publishes it automatically. Cloudflare Workers Builds runs `pnpm --filter @inti-reserve/web build:demo` and `wrangler deploy`, serving it as static assets at `inti.jaimesarmiento.dev` (see `wrangler.jsonc`), and reports the result as the "Workers Builds" check on the commit. `pnpm deploy:demo` publishes by hand if ever needed.
+- **Headers:** `apps/web/public/_headers` sets a strict content security policy and caches hashed assets for a year.
+- **Locally:** `pnpm --filter @inti-reserve/web exec vite --mode demo`.
 
 ## Development
 
