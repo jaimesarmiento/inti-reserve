@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expectAccessible } from "./fixtures";
 
 /**
@@ -6,10 +6,49 @@ import { expectAccessible } from "./fixtures";
  * fixed clock and no localStorage setup. Everything must work with the
  * simulated data only.
  */
+/** Content Security Policy violations the browser reports while a test runs. */
+const violations = new WeakMap<Page, string[]>();
+
 test.describe("Demo-only build", () => {
   test.beforeEach(async ({ page }) => {
     // Nothing may reach an API: there is none in this deployment.
     await page.route("**/api/**", (route) => route.abort());
+    const found: string[] = [];
+    violations.set(page, found);
+    page.on("console", (m) => {
+      if (m.type() === "error" && /Content Security Policy/i.test(m.text())) found.push(m.text());
+    });
+  });
+
+  // The policy must never block the app itself.
+  test.afterEach(async ({ page }) => {
+    expect(violations.get(page)).toEqual([]);
+  });
+
+  test("sends security headers, and caches hashed assets for a year", async ({ page, request }) => {
+    const response = await page.goto("/panel/agenda");
+    const headers = response!.headers();
+    expect(headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(headers["cache-control"]).not.toContain("immutable");
+
+    const script = await page.locator("script[src^='/assets/']").first().getAttribute("src");
+    const asset = await request.get(script!);
+    expect(asset.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
+  });
+
+  test("link previews get a title, a description and an image", async ({ page, request }) => {
+    await page.goto("/");
+    const meta = (property: string) => page.locator(`meta[property="${property}"]`).getAttribute("content");
+    expect(await meta("og:title")).toContain("Inti Reserve");
+    expect(await meta("og:description")).toBeTruthy();
+    const image = await meta("og:image");
+    expect(image).toBe("https://inti.jaimesarmiento.dev/og-image.png");
+    const file = await request.get(new URL(image!).pathname);
+    expect(file.headers()["content-type"]).toBe("image/png");
   });
 
   test("the home offers the panel and the booking page, not accounts", async ({ page }) => {
