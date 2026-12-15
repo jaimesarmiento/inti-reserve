@@ -11,6 +11,7 @@ export default tseslint.config(
     ignores: [
       "**/dist/**",
       "**/dist-demo/**",
+      "**/.wrangler/**",
       "**/coverage/**",
       "**/node_modules/**",
       "**/playwright-report/**",

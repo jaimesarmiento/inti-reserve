@@ -33,14 +33,16 @@ export default defineConfig({
     {
       name: "demo-only",
       testMatch: DEMO_ONLY_SPEC,
-      use: { ...devices["Pixel 7"], baseURL: `http://localhost:${DEMO_ONLY_PORT}` },
+      use: { ...devices["Pixel 7"], baseURL: `http://127.0.0.1:${DEMO_ONLY_PORT}` },
     },
   ],
   webServer: [
     {
-      // Built like the public deployment (vite build --mode demo) and served as static files.
-      command: `pnpm exec vite build --mode demo --outDir dist-demo && pnpm exec vite preview --outDir dist-demo --port ${DEMO_ONLY_PORT} --strictPort`,
-      url: `http://localhost:${DEMO_ONLY_PORT}`,
+      // Built like the public deployment (vite build --mode demo) and served by Wrangler's local
+      // Cloudflare runtime, so the tests get the same response headers (public/_headers) as the site.
+      command: `pnpm --filter @inti-reserve/web exec vite build --mode demo --outDir dist-demo && pnpm exec wrangler dev --assets apps/web/dist-demo --port ${DEMO_ONLY_PORT} --ip 127.0.0.1`,
+      cwd: "../..",
+      url: `http://127.0.0.1:${DEMO_ONLY_PORT}`,
       reuseExistingServer: !CI,
       timeout: 120_000,
     },

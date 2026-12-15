@@ -1,5 +1,6 @@
 pnpm-lock.yaml
 **/dist
 **/dist-demo
+**/.wrangler
 **/coverage
 apps/api/drizzle/meta
