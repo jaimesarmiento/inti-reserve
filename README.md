@@ -31,6 +31,19 @@ A portfolio project, built as a real product: multi-tenant API, database-level g
 
 More detail in [Technical decisions](docs/architecture.md).
 
+## The database
+
+The full app runs on PostgreSQL (Drizzle ORM and migrations). The public demo has no backend, but the rules that matter most live in the database itself, and the CI tests them against a real Postgres 17 with a non-superuser role, so RLS applies as it would in production.
+
+| Guarantee                                                                                                                                                 | Where                                                                                                                                      | Tested in                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| **No double bookings.** An exclusion constraint over time ranges rejects overlaps per staff member, even when two confirm at once.                        | [`0001_constraints_and_rls.sql`](apps/api/drizzle/0001_constraints_and_rls.sql#L9-L14)                                                     | [`no-overlap.test.ts`](apps/api/src/db/no-overlap.test.ts): two simultaneous bookings, only one succeeds     |
+| **Tenant isolation with Row Level Security**, forced on every business table and set per transaction.                                                     | [`0001_constraints_and_rls.sql`](apps/api/drizzle/0001_constraints_and_rls.sql#L22-L38), [`withTenant`](apps/api/src/db/client.ts#L15-L24) | [`panel.test.ts`](apps/api/src/routes/panel.test.ts#L290): another business's rows are invisible, even by id |
+| **Cross-tenant references are impossible.** Composite foreign keys `(business_id, id)` tie bookings to the same business's staff, services and customers. | [`schema.ts`](apps/api/src/db/schema.ts#L215-L217)                                                                                         | [`panel.test.ts`](apps/api/src/routes/panel.test.ts#L290)                                                    |
+| **Invitation links readable before joining**, through a policy keyed on the token's hash.                                                                 | [`0005_team_invitations.sql`](apps/api/drizzle/0005_team_invitations.sql#L33-L35)                                                          | [`invitations.test.ts`](apps/api/src/routes/invitations.test.ts)                                             |
+
+More in [Technical decisions](docs/architecture.md).
+
 ## Stack
 
 - **Monorepo** with pnpm workspaces, TypeScript everywhere.
